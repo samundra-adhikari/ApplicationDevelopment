@@ -1,7 +1,9 @@
 @page "/students"
-@implements IDisposable
+@implements IAsyncDisposable
 @inject StudentService StudentDirectory
 @inject ThemeService Theme
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <div class="students-page @(Theme.IsNight ? "night-mode" : "")">
 
@@ -64,7 +66,8 @@
                         <tbody>
                             @foreach (var student in StudentDirectory.Students)
                             {
-                                <tr class="student-row @(!student.IsActive ? "inactive-row" : "")"
+                                <tr id="@GetRowElementId(student.Id)"
+                                    class="student-row @(!student.IsActive ? "inactive-row" : "") @(IsHighlighted(student.Id) ? "highlighted-row" : "")"
                                     @onclick="() => OpenEditModalFor(student.Id)"
                                     title="Click to edit @student.FullName">
                                     <td class="cell-id">@student.Id</td>
@@ -244,6 +247,9 @@
 </div>
 
 @code {
+    [SupplyParameterFromQuery(Name = "highlight")]
+    public string? HighlightId { get; set; }
+
     private bool showAddModal = false;
     private bool showEditModal = false;
 
@@ -254,10 +260,47 @@
     private StudentRecord? editDraft;
     private string? editError;
 
+    private string? activeHighlightId;
+    private string? lastScrolledHighlightId;
+    private IJSObjectReference? searchJsModule;
+
     protected override void OnInitialized()
     {
         Theme.OnThemeChanged += HandleThemeChanged;
     }
+
+    protected override void OnParametersSet()
+    {
+        if (!string.IsNullOrWhiteSpace(HighlightId))
+        {
+            activeHighlightId = HighlightId.Trim();
+            lastScrolledHighlightId = null;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            searchJsModule = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./searchVisibility.js");
+        }
+
+        if (!string.IsNullOrWhiteSpace(activeHighlightId) &&
+            !string.Equals(activeHighlightId, lastScrolledHighlightId, StringComparison.OrdinalIgnoreCase) &&
+            searchJsModule is not null)
+        {
+            lastScrolledHighlightId = activeHighlightId;
+            await searchJsModule.InvokeVoidAsync("scrollToRow", GetRowElementId(activeHighlightId));
+        }
+    }
+
+    private static string GetRowElementId(string studentId) =>
+        $"student-row-{Uri.EscapeDataString(studentId.Trim().ToLowerInvariant())}";
+
+    private bool IsHighlighted(string studentId) =>
+        !string.IsNullOrWhiteSpace(activeHighlightId) &&
+        string.Equals(studentId, activeHighlightId, StringComparison.OrdinalIgnoreCase);
 
     private void HandleThemeChanged()
     {
@@ -361,8 +404,20 @@
         CloseEditModal();
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         Theme.OnThemeChanged -= HandleThemeChanged;
+
+        if (searchJsModule is not null)
+        {
+            try
+            {
+                await searchJsModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // Ignored during teardown.
+            }
+        }
     }
 }

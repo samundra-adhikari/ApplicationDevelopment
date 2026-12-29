@@ -1,3 +1,6 @@
+using System.Text.Json;
+using Microsoft.Maui.Storage;
+
 namespace Coursework.Services;
 
 public class StudentRecord
@@ -24,10 +27,20 @@ public class StudentRecord
 
 public class StudentService
 {
-    // In-memory list for now.
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true
+    };
+
+    private readonly string _storagePath = Path.Combine(FileSystem.AppDataDirectory, "students.json");
     private readonly List<StudentRecord> _students = new();
 
     public IReadOnlyList<StudentRecord> Students => _students;
+
+    public StudentService()
+    {
+        Load();
+    }
 
     public (bool Success, string? Error) AddStudent(StudentRecord student)
     {
@@ -50,6 +63,7 @@ public class StudentService
             IsActive = true
         });
 
+        Save();
         return (true, null);
     }
 
@@ -80,7 +94,34 @@ public class StudentService
         existing.Email = updated.Email.Trim();
         existing.IsActive = updated.IsActive;
 
+        Save();
         return (true, null);
+    }
+
+    public bool SetStatus(string id, bool isActive)
+    {
+        var existing = _students.FirstOrDefault(s =>
+            string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+
+        if (existing is null)
+            return false;
+
+        existing.IsActive = isActive;
+        Save();
+        return true;
+    }
+
+    public bool DeleteStudent(string id)
+    {
+        var existing = _students.FirstOrDefault(s =>
+            string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+
+        if (existing is null)
+            return false;
+
+        _students.Remove(existing);
+        Save();
+        return true;
     }
 
     private static string? ValidateStudent(StudentRecord student)
@@ -105,27 +146,34 @@ public class StudentService
         return null;
     }
 
-    public bool SetStatus(string id, bool isActive)
+    private void Load()
     {
-        var existing = _students.FirstOrDefault(s =>
-            string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+        try
+        {
+            if (!File.Exists(_storagePath))
+                return;
 
-        if (existing is null)
-            return false;
-
-        existing.IsActive = isActive;
-        return true;
+            var json = File.ReadAllText(_storagePath);
+            var loaded = JsonSerializer.Deserialize<List<StudentRecord>>(json, JsonOptions);
+            if (loaded is not null)
+            {
+                _students.Clear();
+                _students.AddRange(loaded);
+            }
+        }
+        catch
+        {
+            _students.Clear();
+        }
     }
 
-    public bool DeleteStudent(string id)
+    private void Save()
     {
-        var existing = _students.FirstOrDefault(s =>
-            string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+        var directory = Path.GetDirectoryName(_storagePath);
+        if (!string.IsNullOrEmpty(directory))
+            Directory.CreateDirectory(directory);
 
-        if (existing is null)
-            return false;
-
-        _students.Remove(existing);
-        return true;
+        var json = JsonSerializer.Serialize(_students, JsonOptions);
+        File.WriteAllText(_storagePath, json);
     }
 }

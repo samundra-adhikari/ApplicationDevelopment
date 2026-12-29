@@ -136,3 +136,10 @@ export function dismissSearchVisibility() {
         searchElement.classList.remove("search-visible");
     }
 }
+
+export function scrollToRow(elementId) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+}

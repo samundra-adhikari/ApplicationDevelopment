@@ -1,11 +1,14 @@
 ﻿@implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject StudentService StudentDirectory
+@inject NavigationManager Navigation
 
 <div class="floating-search @(IsNight ? "night-mode" : "") @(expanded ? "expanded" : "")">
 
     <div class="search-box">
 
-        <button class="search-trigger"
+        <button type="button"
+                class="search-trigger"
                 @onclick="OpenSearch"
                 aria-label="Open search">
             <span>⌕</span>
@@ -13,48 +16,92 @@
 
         <input @ref="searchInput"
                class="search-input"
-               placeholder="Search students, subjects, grades..."
+               placeholder="Search students by name, ID, email..."
                @bind="searchText"
                @bind:event="oninput"
+               @onfocus="OnInputFocus"
                @onkeydown="HandleKeyDown" />
 
         @if (!string.IsNullOrWhiteSpace(searchText))
         {
-            <button class="clear-search" @onclick="ClearSearch">
+            <button type="button"
+                    class="clear-search"
+                    @onclick="ClearSearch"
+                    aria-label="Clear search">
                 ×
             </button>
         }
 
         <button type="button"
-                class="search-filter"
+                class="search-filter @(filterActiveOnly ? "filter-applied" : "") @(showFilterPopup ? "filter-open" : "")"
+                @onclick="ToggleFilterPopup"
+                aria-expanded="@showFilterPopup"
                 aria-label="Filter search">
             Filter
+            @if (filterActiveOnly)
+            {
+                <span class="filter-dot" aria-hidden="true"></span>
+            }
         </button>
 
     </div>
 
-    @if (expanded)
+    @* FILTER CHECKLIST POPUP (RIGHT SIDE) *@
+    @if (showFilterPopup)
     {
+        <div class="filter-popup" role="dialog" aria-label="Search filters">
+            <div class="filter-popup-heading">FILTER BY</div>
+
+            <label class="filter-check-item">
+                <input type="checkbox" @bind="filterActiveOnly" />
+                <span class="custom-check" aria-hidden="true"></span>
+                <span>Active status</span>
+            </label>
+        </div>
+    }
+
+    @* LIVE SEARCH RESULTS *@
+    @if (!string.IsNullOrWhiteSpace(searchText))
+    {
+        var results = GetMatchingStudents();
+
         <div class="search-panel">
-
             <div class="filter-heading">
-                <span>FILTER BY</span>
-            </div>
-
-            <div class="filter-options">
-                @foreach (var filter in filters)
+                <span>STUDENTS (@results.Count)</span>
+                @if (filterActiveOnly)
                 {
-                    <button class="filter-chip @(activeFilter == filter ? "selected" : "")"
-                            @onclick="() => SelectFilter(filter)">
-                        @filter
-                    </button>
+                    <span class="active-filter-tag">Active only</span>
                 }
             </div>
 
-            <div class="search-hint">
-                Search across your workspace
-            </div>
-
+            @if (results.Count == 0)
+            {
+                <div class="search-empty">
+                    No matching data found for "@searchText.Trim()"
+                </div>
+            }
+            else
+            {
+                <div class="search-results">
+                    @foreach (var student in results)
+                    {
+                        <button type="button"
+                                class="search-result-item"
+                                @onclick="() => NavigateToStudent(student)">
+                            <div class="result-main">
+                                <span class="result-name">@student.FullName</span>
+                                <span class="result-id">@student.Id</span>
+                            </div>
+                            <div class="result-meta">
+                                <span>@(string.IsNullOrWhiteSpace(student.Email) ? student.PhoneNumber : student.Email)</span>
+                                <span class="result-status @(student.IsActive ? "active" : "inactive")">
+                                    @(student.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </div>
+                        </button>
+                    }
+                </div>
+            }
         </div>
     }
 
@@ -64,19 +111,12 @@
     [Parameter] public bool IsNight { get; set; }
 
     private bool expanded = false;
+    private bool showFilterPopup = false;
+    private bool filterActiveOnly = false;
     private string searchText = "";
-    private string activeFilter = "All";
 
     private ElementReference searchInput;
     private IJSObjectReference? jsModule;
-
-    private readonly string[] filters =
-    {
-        "All",
-        "Students",
-        "Subjects",
-        "Grades"
-    };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -90,12 +130,29 @@
         }
     }
 
+    private List<StudentRecord> GetMatchingStudents()
+    {
+        var query = searchText.Trim();
+        if (string.IsNullOrEmpty(query))
+            return new();
+
+        return StudentDirectory.Students
+            .Where(s => !filterActiveOnly || s.IsActive)
+            .Where(s =>
+                s.Id.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                s.FirstName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                s.LastName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                s.FullName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                s.PhoneNumber.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                s.Email.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+
     private async Task OpenSearch()
     {
         expanded = true;
 
         await Task.Yield();
-
         await searchInput.FocusAsync();
 
         if (jsModule is not null)
@@ -104,11 +161,21 @@
         }
     }
 
+    private void OnInputFocus()
+    {
+        expanded = true;
+    }
+
+    private void ToggleFilterPopup()
+    {
+        showFilterPopup = !showFilterPopup;
+    }
+
     private async Task CloseSearch()
     {
         expanded = false;
+        showFilterPopup = false;
         searchText = "";
-        activeFilter = "All";
 
         if (jsModule is not null)
         {
@@ -121,16 +188,34 @@
         searchText = "";
     }
 
-    private void SelectFilter(string filter)
+    private async Task NavigateToStudent(StudentRecord student)
     {
-        activeFilter = filter;
+        var target = $"/students?highlight={Uri.EscapeDataString(student.Id)}";
+        await CloseSearch();
+        Navigation.NavigateTo(target);
     }
 
     private async Task HandleKeyDown(KeyboardEventArgs e)
     {
         if (e.Key == "Escape")
         {
+            if (showFilterPopup)
+            {
+                showFilterPopup = false;
+                return;
+            }
+
             await CloseSearch();
+            return;
+        }
+
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(searchText))
+        {
+            var firstMatch = GetMatchingStudents().FirstOrDefault();
+            if (firstMatch is not null)
+            {
+                await NavigateToStudent(firstMatch);
+            }
         }
     }
 
@@ -140,9 +225,7 @@
         {
             try
             {
-                await jsModule.InvokeVoidAsync(
-                    "disposeSearchVisibility");
-
+                await jsModule.InvokeVoidAsync("disposeSearchVisibility");
                 await jsModule.DisposeAsync();
             }
             catch (JSDisconnectedException)

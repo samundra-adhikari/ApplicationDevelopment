@@ -265,6 +265,27 @@
     opacity: 0.68;
 }
 
+.student-row.highlighted-row {
+    background: rgba(228, 154, 114, 0.22);
+    box-shadow: inset 4px 0 0 #E49A72;
+    animation: rowHighlightPulse 1.8s ease;
+}
+
+.students-page.night-mode .student-row.highlighted-row {
+    background: rgba(228, 154, 114, 0.18);
+    box-shadow: inset 4px 0 0 #E49A72;
+}
+
+@keyframes rowHighlightPulse {
+    0% {
+        background: rgba(228, 154, 114, 0.42);
+    }
+
+    100% {
+        background: rgba(228, 154, 114, 0.2);
+    }
+}
+
 .cell-id {
     font-weight: 700;
     color: var(--st-primary);
