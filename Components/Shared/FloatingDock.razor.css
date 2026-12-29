@@ -78,18 +78,9 @@
         pointer-events: auto;
     }
 
-.dock-goo-svg {
-    position: absolute;
-    width: 0;
-    height: 0;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-/* Anchored magnetic indicator */
+/* Smooth sliding active circle indicator */
 .dock-indicator {
     --indicator-size: 38px;
-    --indicator-edge: 19px;
     position: absolute;
     top: 7px;
     left: var(--indicator-left, 7px);
@@ -100,7 +91,6 @@
     justify-content: center;
     pointer-events: none;
     z-index: 0;
-    filter: url(#dock-goo);
     will-change: left;
 }
 
@@ -108,37 +98,7 @@
     transition: left 380ms cubic-bezier(.22, 1, .36, 1);
 }
 
-    /* Tapered pointy magnetic extension layered behind and overlapping the circle core */
-    .dock-indicator::after {
-        content: "";
-        position: absolute;
-        top: 50%;
-        width: calc(var(--indicator-edge) + var(--magnet-stretch, 0px));
-        height: 26px;
-        background: var(--dock-accent);
-        transform: translateY(-50%);
-        opacity: 0;
-        transition:
-            width 120ms cubic-bezier(.22, 1, .36, 1),
-            opacity 120ms ease;
-        z-index: 0;
-    }
-
-    /* Pull towards the right — tapered point anchored at center */
-    .dock-indicator.pulling-right::after {
-        left: 50%;
-        clip-path: polygon(0 0, 100% 50%, 0 100%);
-        opacity: 1;
-    }
-
-    /* Pull towards the left — tapered point anchored at center */
-    .dock-indicator.pulling-left::after {
-        right: 50%;
-        clip-path: polygon(100% 0, 0 50%, 100% 100%);
-        opacity: 1;
-    }
-
-    /* Original purple circle - always perfectly round */
+    /* Clean round active pill */
     .dock-indicator::before {
         content: "";
         position: absolute;
@@ -195,34 +155,35 @@
     outline-offset: 2px;
 }
 
-/* Page name centered beneath the whole pill */
-.dock-current-label {
+/* Hover tooltip pill directly above the hovered icon */
+.floating-dock ::deep .dock-item::after {
+    content: attr(data-label);
     position: absolute;
-    top: calc(100% + 12px);
+    bottom: calc(100% + 14px);
     left: 50%;
-    transform: translateX(-50%);
+    transform: translateX(-50%) translateY(4px);
     white-space: nowrap;
-    padding: 7px 17px;
+    padding: 6px 14px;
     border-radius: 999px;
     background: var(--dock-label-bg, #F0E9D9);
     color: var(--dock-label-text, #26383E);
     border: 1px solid var(--dock-label-border, rgba(38, 56, 62, 0.14));
+    box-shadow: 0 6px 18px rgba(38, 56, 62, 0.14);
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.2px;
-    animation: labelAppear 300ms ease both;
+    line-height: 1.2;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        opacity 180ms ease,
+        transform 200ms cubic-bezier(.22, 1, .36, 1);
 }
 
-@keyframes labelAppear {
-    from {
-        opacity: 0;
-        transform: translate(-50%, -4px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translate(-50%, 0);
-    }
+.floating-dock ::deep .dock-item:hover::after,
+.floating-dock ::deep .dock-item:focus-visible::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
 }
 
 /* Stacked action circles above the bottom-left toggle button */
@@ -342,29 +303,19 @@
 
     .dock-indicator {
         --indicator-size: 35px;
-        --indicator-edge: 17.5px;
         top: 5px;
     }
-
-        .dock-indicator::after {
-            height: 24px;
-        }
 }
 
 /* Respect reduced-motion settings */
 @media (prefers-reduced-motion: reduce) {
-    .dock-indicator {
-        filter: none;
-    }
-
     .dock-menu-toggle,
     .toggle-glyph,
     .floating-dock,
     .dock-indicator,
     .dock-indicator::before,
-    .dock-indicator::after,
     .floating-dock ::deep .dock-icon,
-    .dock-current-label,
+    .floating-dock ::deep .dock-item::after,
     .dock-theme-toggle,
     .dock-logout-button,
     .logout-icon {

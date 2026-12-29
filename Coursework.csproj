@@ -22,7 +22,7 @@
         <Nullable>enable</Nullable>
 
         <!-- Display name -->
-        <ApplicationTitle>Coursework</ApplicationTitle>
+        <ApplicationTitle>YourStudentSpace</ApplicationTitle>
 
         <!-- App Identifier -->
         <ApplicationId>com.companyname.coursework</ApplicationId>

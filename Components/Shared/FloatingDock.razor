@@ -17,57 +17,43 @@
      aria-label="Main navigation"
      aria-hidden="@(!isExpanded)">
 
-    <svg class="dock-goo-svg" aria-hidden="true" width="0" height="0" focusable="false">
-        <defs>
-            <filter id="dock-goo" x="-100%" y="-60%" width="300%" height="220%">
-                <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="blur" />
-                <feColorMatrix in="blur" mode="matrix"
-                               values="1 0 0 0 0
-                                       0 1 0 0 0
-                                       0 0 1 0 0
-                                       0 0 0 20 -9.5"
-                               result="goo" />
-                <feComposite in="SourceGraphic" in2="goo" operator="atop" />
-            </filter>
-        </defs>
-    </svg>
-
     <div class="dock-indicator" aria-hidden="true"></div>
 
     <NavLink href="/home"
              class="dock-item"
              Match="NavLinkMatch.All"
+             data-label="Home"
              aria-label="Home">
         <span class="dock-icon">⌂</span>
     </NavLink>
 
     <NavLink href="/students"
              class="dock-item"
+             data-label="Students"
              aria-label="Students">
         <span class="dock-icon">♙</span>
     </NavLink>
 
     <NavLink href="/subjects"
              class="dock-item"
+             data-label="Subjects"
              aria-label="Subjects">
         <span class="dock-icon">▤</span>
     </NavLink>
 
     <NavLink href="/grades"
              class="dock-item"
+             data-label="Grades"
              aria-label="Grades">
         <span class="dock-icon">▥</span>
     </NavLink>
 
     <NavLink href="/dashboard"
              class="dock-item"
+             data-label="Dashboard"
              aria-label="Dashboard">
         <span class="dock-icon">⊞</span>
     </NavLink>
-
-    <div class="dock-current-label" @key="currentPage">
-        @currentPage
-    </div>
 
 </nav>
 
@@ -109,7 +95,6 @@
     [Parameter]
     public EventCallback OnToggleTheme { get; set; }
 
-    private string currentPage = "Home";
     private bool isExpanded = false;
     private IJSObjectReference? jsModule;
 
@@ -130,12 +115,6 @@
         Navigation.NavigateTo("/");
     }
 
-    protected override void OnInitialized()
-    {
-        UpdateCurrentPage();
-        Navigation.LocationChanged += HandleLocationChanged;
-    }
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
@@ -147,41 +126,8 @@
         }
     }
 
-    private void HandleLocationChanged(
-        object? sender,
-        LocationChangedEventArgs e)
-    {
-        _ = InvokeAsync(() =>
-        {
-            UpdateCurrentPage();
-            StateHasChanged();
-        });
-    }
-
-    private void UpdateCurrentPage()
-    {
-        var path = Navigation
-            .ToBaseRelativePath(Navigation.Uri)
-            .Split('?')[0]
-            .Split('#')[0]
-            .Trim('/')
-            .ToLowerInvariant();
-
-        currentPage = path switch
-        {
-            "" or "home" => "Home",
-            "students" => "Students",
-            "subjects" => "Subjects",
-            "grades" => "Grades",
-            "dashboard" => "Dashboard",
-            _ => "Home"
-        };
-    }
-
     public async ValueTask DisposeAsync()
     {
-        Navigation.LocationChanged -= HandleLocationChanged;
-
         if (jsModule is not null)
         {
             try
