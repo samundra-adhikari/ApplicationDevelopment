@@ -1,0 +1,182 @@
+
+/* =========================================
+   MAIN APPLICATION LAYOUT
+========================================= */
+
+.app-layout {
+    --surface-card: rgba(255, 255, 255, 0.48);
+    --surface-border: rgba(102, 140, 157, 0.18);
+    --text-muted: #78919A;
+    --accent-primary: #668C9D;
+    --dock-bg: #668C9D;
+    --dock-border: rgba(240, 233, 217, 0.28);
+    --dock-text: rgba(240, 233, 217, 0.85);
+    --dock-text-hover: #FFFFFF;
+    --dock-accent: #F0E9D9;
+    --dock-active-icon: #26383E;
+    --dock-focus: #F0E9D9;
+    --dock-shadow: 0 10px 28px rgba(38, 56, 62, 0.2);
+    --dock-label-bg: #F0E9D9;
+    --dock-label-text: #26383E;
+    --dock-label-border: rgba(102, 140, 157, 0.28);
+    min-height: 100vh;
+    width: 100%;
+    position: relative;
+    overflow-x: hidden;
+    background: #F0E9D9;
+    color: #26383E;
+    box-sizing: border-box;
+    transition: background 0.45s ease, color 0.45s ease;
+}
+
+/* =========================================
+   MAIN PAGE CONTENT
+========================================= */
+
+.main-content {
+    min-height: 100vh;
+    width: 100%;
+    padding: 100px 45px 130px;
+    box-sizing: border-box;
+    position: relative;
+    z-index: 1;
+}
+
+/* =========================================
+   FLOATING NAVIGATION DOCK
+========================================= */
+
+.floating-dock {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+}
+
+/* =========================================
+   RESPONSIVE LAYOUT
+========================================= */
+
+@media (max-width: 768px) {
+
+    .main-content {
+        padding: 90px 20px 120px;
+    }
+
+    .floating-dock {
+        bottom: 18px;
+        max-width: calc(100vw - 24px);
+    }
+}
+
+/* =========================================
+   NIGHT MODE
+========================================= */
+
+.app-layout.night-mode {
+    --surface-card: rgba(32, 59, 73, 0.72);
+    --surface-border: rgba(145, 183, 197, 0.22);
+    --text-muted: #A5C1C4;
+    --accent-primary: #91B7C5;
+    --dock-bg: #203B49;
+    --dock-border: rgba(145, 183, 197, 0.24);
+    --dock-text: rgba(240, 233, 217, 0.78);
+    --dock-text-hover: #F0E9D9;
+    --dock-accent: #91B7C5;
+    --dock-active-icon: #182B35;
+    --dock-focus: #91B7C5;
+    --dock-shadow: 0 10px 30px rgba(0, 0, 0, 0.34);
+    --dock-label-bg: #203B49;
+    --dock-label-text: #F0E9D9;
+    --dock-label-border: rgba(145, 183, 197, 0.25);
+    background: #182B35;
+    color: #F0E9D9;
+}
+
+/* =========================================
+   DRIFTING NIGHT CLOUDS
+========================================= */
+
+.night-clouds {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 230px;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transition: opacity 0.65s ease;
+    mask-image: linear-gradient(to bottom, transparent 0%, black 42%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 42%);
+}
+
+.app-layout.night-mode .night-clouds {
+    opacity: 1;
+}
+
+.cloud-layer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 200%;
+    height: 100%;
+    will-change: transform;
+}
+
+.cloud-back {
+    fill: rgba(53, 92, 107, 0.42);
+    animation: cloudDrift 48s linear infinite;
+}
+
+.cloud-mid {
+    fill: rgba(39, 72, 87, 0.56);
+    animation: cloudDrift 34s linear infinite;
+}
+
+.cloud-front {
+    fill: rgba(32, 59, 73, 0.72);
+    animation: cloudDrift 24s linear infinite;
+}
+
+@keyframes cloudDrift {
+    from {
+        transform: translateX(0);
+    }
+
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+/* =========================================
+   PAGE TRANSITIONS
+========================================= */
+
+.page-transition {
+    animation: pageEnter 380ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@keyframes pageEnter {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.992);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-layout,
+    .page-transition,
+    .night-clouds,
+    .cloud-layer {
+        transition: none;
+        animation: none;
+    }
+}

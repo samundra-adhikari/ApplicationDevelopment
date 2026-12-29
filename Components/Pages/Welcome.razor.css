@@ -1,0 +1,257 @@
+﻿
+/* PAGE BASE */
+
+.welcome-page {
+    --background: #F0E9D9;
+    --primary: #668C9D;
+    --secondary: #80A5B0;
+    --text: #26383E;
+    --wave-one: #A5C1C4;
+    --wave-two: #80A5B0;
+    --wave-three: #668C9D;
+    min-height: 100vh;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--background);
+    color: var(--text);
+    transition: background 0.6s ease, color 0.6s ease;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+    /* NIGHT THEME */
+
+    .welcome-page.night-mode {
+        --background: #182B35;
+        --primary: #91B7C5;
+        --secondary: #638B9B;
+        --text: #F0E9D9;
+        --wave-one: #355C6B;
+        --wave-two: #274857;
+        --wave-three: #203B49;
+    }
+
+/* THEME BUTTON */
+
+.theme-toggle {
+    position: absolute;
+    top: 30px;
+    right: 35px;
+    z-index: 5;
+    width: 48px;
+    height: 48px;
+    border: none;
+    border-radius: 50%;
+    background: var(--primary);
+    color: white;
+    font-size: 25px;
+    cursor: pointer;
+    transition: transform 0.3s ease;
+}
+
+    .theme-toggle:hover {
+        transform: rotate(20deg) scale(1.08);
+    }
+
+/* MAIN CONTENT */
+
+.welcome-content {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    padding: 30px;
+    display: flex;
+    justify-content: center;
+    text-align: center;
+}
+
+.greeting-content {
+    animation: revealGreeting 1.4s ease forwards;
+}
+
+.eyebrow {
+    font-size: 0.8rem;
+    letter-spacing: 4px;
+    font-weight: 600;
+    color: var(--primary);
+    margin-bottom: 18px;
+}
+
+.welcome-title {
+    font-size: clamp(2.5rem, 7vw, 5.5rem);
+    font-weight: 700;
+    letter-spacing: -2px;
+    margin: 0;
+    color: var(--text);
+}
+
+.period {
+    color: var(--primary);
+}
+
+.welcome-subtitle {
+    font-size: 1.15rem;
+    color: var(--primary);
+    margin-top: 18px;
+    margin-bottom: 38px;
+}
+
+/* CONTINUE BUTTON */
+
+.continue-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 15px 36px;
+    border: none;
+    border-radius: 50px;
+    background: var(--primary);
+    color: white;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 25px rgba(38, 56, 62, 0.12);
+    transition: transform 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+}
+
+    .continue-button:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 28px rgba(38, 56, 62, 0.2);
+    }
+
+.arrow {
+    font-size: 1.3rem;
+    transition: transform 0.3s ease;
+}
+
+.continue-button:hover .arrow {
+    transform: translateX(5px);
+}
+
+/* FLOWING WAVES */
+
+.wave-container {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 40vh;
+    min-height: 200px;
+    z-index: 1;
+    pointer-events: none;
+    mask-image: linear-gradient( to bottom, transparent 0%, black 35% );
+}
+
+.waves {
+    width: 100%;
+    height: 100%;
+}
+
+.wave {
+    transition: fill 0.6s ease;
+}
+
+.wave-one {
+    fill: var(--wave-one);
+    animation: waveMove 8s ease-in-out infinite alternate;
+}
+
+.wave-two {
+    fill: var(--wave-two);
+    animation: waveMove 10s ease-in-out infinite alternate-reverse;
+}
+
+.wave-three {
+    fill: var(--wave-three);
+    animation: waveMove 12s ease-in-out infinite alternate;
+}
+
+/* ANIMATIONS */
+
+@keyframes revealGreeting {
+    from {
+        opacity: 0;
+        filter: blur(15px);
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        filter: blur(0);
+        transform: translateY(0);
+    }
+}
+
+@keyframes waveMove {
+    from {
+        transform: translateX(-25px);
+    }
+
+    to {
+        transform: translateX(25px);
+    }
+}
+
+/* SCREEN TRANSITION */
+
+.welcome-page.leaving .welcome-content {
+    animation: slideAway 0.65s ease forwards;
+}
+
+@keyframes slideAway {
+    to {
+        opacity: 0;
+        transform: translateX(-100px);
+    }
+}
+
+.transition-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    background: var(--background);
+    animation: overlayFade 0.65s ease forwards;
+    pointer-events: none;
+}
+
+@keyframes overlayFade {
+    from {
+        transform: translateX(100%);
+    }
+
+    to {
+        transform: translateX(0);
+    }
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 600px) {
+    .welcome-title {
+        letter-spacing: -1px;
+    }
+
+    .theme-toggle {
+        top: 20px;
+        right: 20px;
+    }
+
+    .wave-container {
+        height: 30vh;
+    }
+}
+
+/* ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

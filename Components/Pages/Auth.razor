@@ -1,0 +1,166 @@
+@page "/auth"
+@layout Layout.WelcomeLayout
+@implements IDisposable
+@inject NavigationManager Navigation
+@inject AuthService AccountService
+@inject ThemeService Theme
+
+<div class="auth-page @(Theme.IsNight ? "night-mode" : "") @(leaving ? "leaving" : "")">
+
+    <button class="back-button"
+            @onclick="GoBack"
+            aria-label="Back to welcome">
+        <span>←</span>
+    </button>
+
+    <button class="theme-toggle"
+            @onclick="ToggleTheme"
+            aria-label="Toggle theme">
+        @if (Theme.IsNight)
+        {
+            <span>☀</span>
+        }
+        else
+        {
+            <span>☾</span>
+        }
+    </button>
+
+    <main class="auth-content">
+        <div class="auth-card">
+            <p class="eyebrow">YOUR STUDENT SPACE</p>
+
+            <h1 class="auth-title">
+                Welcome back<span class="period">.</span>
+            </h1>
+
+            <p class="auth-subtitle">
+                Log in to continue to your workspace.
+            </p>
+
+            <form class="auth-form" @onsubmit="HandleSubmit" @onsubmit:preventDefault="true">
+
+                <div class="field-group">
+                    <label for="auth-username">Username</label>
+                    <input id="auth-username"
+                           type="text"
+                           class="auth-input"
+                           placeholder="Enter your username"
+                           autocomplete="username"
+                           @bind="username"
+                           @bind:event="oninput" />
+                </div>
+
+                <div class="field-group">
+                    <label for="auth-password">Password</label>
+                    <div class="password-wrapper">
+                        <input id="auth-password"
+                               type="@(showPassword ? "text" : "password")"
+                               class="auth-input"
+                               placeholder="Enter your password"
+                               autocomplete="current-password"
+                               @bind="password"
+                               @bind:event="oninput" />
+                        <button type="button"
+                                class="toggle-password"
+                                @onclick="TogglePasswordVisibility"
+                                aria-label="@(showPassword ? "Hide password" : "Show password")">
+                            @(showPassword ? "Hide" : "Show")
+                        </button>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(errorMessage))
+                {
+                    <div class="auth-message error" role="alert">
+                        @errorMessage
+                    </div>
+                }
+
+                <button type="submit" class="submit-button" disabled="@leaving">
+                    <span>Login</span>
+                    <span class="arrow">→</span>
+                </button>
+
+            </form>
+        </div>
+    </main>
+
+    <div class="wave-container" aria-hidden="true">
+        <svg class="waves" viewBox="0 0 1440 400"
+             preserveAspectRatio="none">
+            <path class="wave wave-one"
+                  d="M0,180 C300,300 500,50 800,180 S1200,280 1440,130 L1440,400 L0,400 Z" />
+
+            <path class="wave wave-two"
+                  d="M0,240 C250,100 500,340 800,220 S1200,100 1440,240 L1440,400 L0,400 Z" />
+
+            <path class="wave wave-three"
+                  d="M0,280 C300,180 550,360 850,250 S1200,180 1440,290 L1440,400 L0,400 Z" />
+        </svg>
+    </div>
+
+    @if (leaving)
+    {
+        <div class="transition-overlay"></div>
+    }
+
+</div>
+
+@code {
+    private bool leaving = false;
+    private bool showPassword = false;
+
+    private string username = "";
+    private string password = "";
+    private string? errorMessage;
+
+    protected override void OnInitialized()
+    {
+        Theme.OnThemeChanged += HandleThemeChanged;
+    }
+
+    private void HandleThemeChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void ToggleTheme()
+    {
+        Theme.Toggle();
+    }
+
+    public void Dispose()
+    {
+        Theme.OnThemeChanged -= HandleThemeChanged;
+    }
+
+    private void TogglePasswordVisibility()
+    {
+        showPassword = !showPassword;
+    }
+
+    private async Task GoBack()
+    {
+        if (leaving) return;
+        leaving = true;
+        await Task.Delay(450);
+        Navigation.NavigateTo("/");
+    }
+
+    private async Task HandleSubmit()
+    {
+        errorMessage = null;
+
+        var result = AccountService.Login(username, password);
+        if (!result.Success)
+        {
+            errorMessage = result.Error;
+            return;
+        }
+
+        leaving = true;
+        await Task.Delay(650);
+        Navigation.NavigateTo("/home");
+    }
+}

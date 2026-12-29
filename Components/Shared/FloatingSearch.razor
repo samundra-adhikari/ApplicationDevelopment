@@ -1,0 +1,152 @@
+﻿@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="floating-search @(expanded ? "expanded" : "")">
+
+    <div class="search-box">
+
+        <button class="search-trigger"
+                @onclick="OpenSearch"
+                aria-label="Open search">
+            <span>⌕</span>
+        </button>
+
+        <input @ref="searchInput"
+               class="search-input"
+               placeholder="Search students, subjects, grades..."
+               @bind="searchText"
+               @bind:event="oninput"
+               @onkeydown="HandleKeyDown" />
+
+        @if (!string.IsNullOrWhiteSpace(searchText))
+        {
+            <button class="clear-search" @onclick="ClearSearch">
+                ×
+            </button>
+        }
+
+        <button class="search-close"
+                @onclick="CloseSearch"
+                aria-label="Close search">
+            ESC
+        </button>
+
+    </div>
+
+    @if (expanded)
+    {
+        <div class="search-panel">
+
+            <div class="filter-heading">
+                <span>FILTER BY</span>
+            </div>
+
+            <div class="filter-options">
+                @foreach (var filter in filters)
+                {
+                    <button class="filter-chip @(activeFilter == filter ? "selected" : "")"
+                            @onclick="() => SelectFilter(filter)">
+                        @filter
+                    </button>
+                }
+            </div>
+
+            <div class="search-hint">
+                Search across your workspace
+            </div>
+
+        </div>
+    }
+
+</div>
+
+@code {
+    private bool expanded = false;
+    private string searchText = "";
+    private string activeFilter = "All";
+
+    private ElementReference searchInput;
+    private IJSObjectReference? jsModule;
+
+    private readonly string[] filters =
+    {
+        "All",
+        "Students",
+        "Subjects",
+        "Grades"
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            jsModule = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./searchVisibility.js");
+
+            await jsModule.InvokeVoidAsync(
+                "initializeSearchVisibility");
+        }
+    }
+
+    private async Task OpenSearch()
+    {
+        expanded = true;
+
+        await Task.Yield();
+
+        await searchInput.FocusAsync();
+
+        if (jsModule is not null)
+        {
+            await jsModule.InvokeVoidAsync("showSearchVisibility");
+        }
+    }
+
+    private async Task CloseSearch()
+    {
+        expanded = false;
+        searchText = "";
+        activeFilter = "All";
+
+        if (jsModule is not null)
+        {
+            await jsModule.InvokeVoidAsync("dismissSearchVisibility");
+        }
+    }
+
+    private void ClearSearch()
+    {
+        searchText = "";
+    }
+
+    private void SelectFilter(string filter)
+    {
+        activeFilter = filter;
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            await CloseSearch();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (jsModule is not null)
+        {
+            try
+            {
+                await jsModule.InvokeVoidAsync(
+                    "disposeSearchVisibility");
+
+                await jsModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The Blazor runtime may already be disconnected.
+            }
+        }
+    }
+}

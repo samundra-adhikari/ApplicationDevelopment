@@ -1,0 +1,75 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Navigation
+@inject ThemeService Theme
+
+<div class="app-layout @(Theme.IsNight ? "night-mode" : "")">
+
+    <div class="night-clouds" aria-hidden="true">
+        <svg class="cloud-layer cloud-back" viewBox="0 0 2880 220" preserveAspectRatio="none">
+            <path d="M0,165 C70,120 150,120 220,150 C280,90 400,85 470,138 C550,102 650,110 720,152 C800,92 930,88 1010,142 C1085,108 1190,112 1265,152 C1330,118 1390,122 1440,148 L1440,220 L0,220 Z" />
+            <path transform="translate(1440,0)" d="M0,165 C70,120 150,120 220,150 C280,90 400,85 470,138 C550,102 650,110 720,152 C800,92 930,88 1010,142 C1085,108 1190,112 1265,152 C1330,118 1390,122 1440,148 L1440,220 L0,220 Z" />
+        </svg>
+
+        <svg class="cloud-layer cloud-mid" viewBox="0 0 2880 220" preserveAspectRatio="none">
+            <path d="M0,180 C95,126 205,128 295,168 C365,112 490,112 560,164 C645,124 760,130 835,172 C925,118 1055,116 1135,166 C1225,124 1345,128 1440,174 L1440,220 L0,220 Z" />
+            <path transform="translate(1440,0)" d="M0,180 C95,126 205,128 295,168 C365,112 490,112 560,164 C645,124 760,130 835,172 C925,118 1055,116 1135,166 C1225,124 1345,128 1440,174 L1440,220 L0,220 Z" />
+        </svg>
+
+        <svg class="cloud-layer cloud-front" viewBox="0 0 2880 220" preserveAspectRatio="none">
+            <path d="M0,192 C110,148 235,152 330,186 C420,142 560,142 650,184 C745,148 880,152 970,186 C1070,146 1215,148 1310,184 C1365,166 1405,168 1440,188 L1440,220 L0,220 Z" />
+            <path transform="translate(1440,0)" d="M0,192 C110,148 235,152 330,186 C420,142 560,142 650,184 C745,148 880,152 970,186 C1070,146 1215,148 1310,184 C1365,166 1405,168 1440,188 L1440,220 L0,220 Z" />
+        </svg>
+    </div>
+
+    <main class="main-content">
+
+        <div class="page-transition" @key="currentPath">
+            @Body
+        </div>
+
+    </main>
+
+    <FloatingSearch />
+
+    <FloatingDock IsNight="@Theme.IsNight" OnToggleTheme="ToggleTheme" />
+
+</div>
+
+@code {
+    private string currentPath = "";
+
+    protected override void OnInitialized()
+    {
+        currentPath = Navigation.ToBaseRelativePath(Navigation.Uri);
+        Navigation.LocationChanged += HandleLocationChanged;
+        Theme.OnThemeChanged += HandleThemeChanged;
+    }
+
+    private void ToggleTheme()
+    {
+        Theme.Toggle();
+    }
+
+    private void HandleThemeChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void HandleLocationChanged(
+        object? sender,
+        LocationChangedEventArgs e)
+    {
+        _ = InvokeAsync(() =>
+        {
+            currentPath = Navigation.ToBaseRelativePath(e.Location);
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= HandleLocationChanged;
+        Theme.OnThemeChanged -= HandleThemeChanged;
+    }
+}

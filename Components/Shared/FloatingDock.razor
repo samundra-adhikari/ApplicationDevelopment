@@ -1,0 +1,197 @@
+﻿@using Microsoft.AspNetCore.Components.Routing
+@implements IAsyncDisposable
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject AuthService AccountService
+
+<button type="button"
+        class="dock-menu-toggle @(isExpanded ? "expanded" : "")"
+        @onclick="ToggleDock"
+        aria-expanded="@isExpanded"
+        aria-label="@(isExpanded ? "Collapse navigation bar" : "Expand navigation bar")"
+        title="@(isExpanded ? "Hide navigation" : "Show navigation")">
+    <span class="toggle-glyph" aria-hidden="true">@(isExpanded ? "×" : "☰")</span>
+</button>
+
+<nav class="floating-dock @(isExpanded ? "expanded" : "")"
+     aria-label="Main navigation"
+     aria-hidden="@(!isExpanded)">
+
+    <svg class="dock-goo-svg" aria-hidden="true" width="0" height="0" focusable="false">
+        <defs>
+            <filter id="dock-goo" x="-100%" y="-60%" width="300%" height="220%">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="blur" />
+                <feColorMatrix in="blur" mode="matrix"
+                               values="1 0 0 0 0
+                                       0 1 0 0 0
+                                       0 0 1 0 0
+                                       0 0 0 20 -9.5"
+                               result="goo" />
+                <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+            </filter>
+        </defs>
+    </svg>
+
+    <div class="dock-indicator" aria-hidden="true"></div>
+
+    <NavLink href="/home"
+             class="dock-item"
+             Match="NavLinkMatch.All"
+             aria-label="Home">
+        <span class="dock-icon">⌂</span>
+    </NavLink>
+
+    <NavLink href="/students"
+             class="dock-item"
+             aria-label="Students">
+        <span class="dock-icon">♙</span>
+    </NavLink>
+
+    <NavLink href="/subjects"
+             class="dock-item"
+             aria-label="Subjects">
+        <span class="dock-icon">▤</span>
+    </NavLink>
+
+    <NavLink href="/grades"
+             class="dock-item"
+             aria-label="Grades">
+        <span class="dock-icon">▥</span>
+    </NavLink>
+
+    <NavLink href="/dashboard"
+             class="dock-item"
+             aria-label="Dashboard">
+        <span class="dock-icon">⊞</span>
+    </NavLink>
+
+    <div class="dock-current-label" @key="currentPage">
+        @currentPage
+    </div>
+
+</nav>
+
+<button type="button"
+        class="dock-theme-toggle @(IsNight ? "night-mode" : "") @(isExpanded ? "expanded" : "")"
+        @onclick="ToggleTheme"
+        aria-label="Toggle theme"
+        aria-hidden="@(!isExpanded)"
+        tabindex="@(isExpanded ? 0 : -1)"
+        title="@(IsNight ? "Switch to light mode" : "Switch to dark mode")">
+    @if (IsNight)
+    {
+        <span>☀</span>
+    }
+    else
+    {
+        <span>☾</span>
+    }
+</button>
+
+<button type="button"
+        class="dock-logout-button @(isExpanded ? "expanded" : "")"
+        @onclick="Logout"
+        aria-label="Log out"
+        aria-hidden="@(!isExpanded)"
+        tabindex="@(isExpanded ? 0 : -1)"
+        title="Log out">
+    <svg class="logout-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+        <polyline points="16 17 21 12 16 7" />
+        <line x1="21" y1="12" x2="9" y2="12" />
+    </svg>
+</button>
+
+@code {
+    [Parameter]
+    public bool IsNight { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggleTheme { get; set; }
+
+    private string currentPage = "Home";
+    private bool isExpanded = false;
+    private IJSObjectReference? jsModule;
+
+    private void ToggleDock()
+    {
+        isExpanded = !isExpanded;
+    }
+
+    private async Task ToggleTheme()
+    {
+        await OnToggleTheme.InvokeAsync();
+    }
+
+    private void Logout()
+    {
+        isExpanded = false;
+        AccountService.Logout();
+        Navigation.NavigateTo("/");
+    }
+
+    protected override void OnInitialized()
+    {
+        UpdateCurrentPage();
+        Navigation.LocationChanged += HandleLocationChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            jsModule = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./dockMagnet.js");
+
+            await jsModule.InvokeVoidAsync("initializeDockMagnet");
+        }
+    }
+
+    private void HandleLocationChanged(
+        object? sender,
+        LocationChangedEventArgs e)
+    {
+        _ = InvokeAsync(() =>
+        {
+            UpdateCurrentPage();
+            StateHasChanged();
+        });
+    }
+
+    private void UpdateCurrentPage()
+    {
+        var path = Navigation
+            .ToBaseRelativePath(Navigation.Uri)
+            .Split('?')[0]
+            .Split('#')[0]
+            .Trim('/')
+            .ToLowerInvariant();
+
+        currentPage = path switch
+        {
+            "" or "home" => "Home",
+            "students" => "Students",
+            "subjects" => "Subjects",
+            "grades" => "Grades",
+            "dashboard" => "Dashboard",
+            _ => "Home"
+        };
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Navigation.LocationChanged -= HandleLocationChanged;
+
+        if (jsModule is not null)
+        {
+            try
+            {
+                await jsModule.InvokeVoidAsync("disposeDockMagnet");
+                await jsModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+}

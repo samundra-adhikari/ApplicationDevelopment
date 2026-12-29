@@ -1,0 +1,374 @@
+﻿
+/* Bottom-left corner button to expand/collapse the whole nav bar */
+.dock-menu-toggle {
+    position: fixed;
+    bottom: 52px;
+    left: 32px;
+    width: 58px;
+    height: 58px;
+    padding: 0;
+    border: 1px solid var(--dock-border, rgba(240, 233, 217, 0.28));
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--dock-bg, #668C9D);
+    color: #F0E9D9;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: var(--dock-shadow, 0 10px 28px rgba(38, 56, 62, 0.2));
+    z-index: 1001;
+    transition:
+        transform 280ms cubic-bezier(.22, 1, .36, 1),
+        background 0.45s ease,
+        border-color 0.45s ease,
+        box-shadow 0.45s ease;
+}
+
+    .dock-menu-toggle:hover {
+        transform: scale(1.07);
+    }
+
+    .dock-menu-toggle.expanded .toggle-glyph {
+        transform: rotate(90deg);
+    }
+
+    .dock-menu-toggle:focus-visible {
+        outline: 2px solid var(--dock-focus, #F0E9D9);
+        outline-offset: 2px;
+    }
+
+.toggle-glyph {
+    display: inline-block;
+    transition: transform 280ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.floating-dock {
+    position: fixed;
+    bottom: 52px;
+    left: 104px;
+    width: min(400px, calc(100vw - 136px));
+    height: 58px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    padding: 7px;
+    box-sizing: border-box;
+    background: var(--dock-bg, #668C9D);
+    border: 1px solid var(--dock-border, rgba(240, 233, 217, 0.28));
+    border-radius: 999px;
+    box-shadow: var(--dock-shadow, 0 10px 28px rgba(38, 56, 62, 0.2));
+    z-index: 1000;
+    transform-origin: left center;
+    transform: translateX(-18px) scaleX(0.2);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        transform 340ms cubic-bezier(.22, 1, .36, 1),
+        opacity 220ms ease,
+        background 0.45s ease,
+        border-color 0.45s ease,
+        box-shadow 0.45s ease;
+}
+
+    .floating-dock.expanded {
+        transform: translateX(0) scaleX(1);
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+.dock-goo-svg {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* Anchored magnetic indicator */
+.dock-indicator {
+    --indicator-size: 38px;
+    --indicator-edge: 19px;
+    position: absolute;
+    top: 7px;
+    left: var(--indicator-left, 7px);
+    width: calc((100% - 14px) / 5);
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 0;
+    filter: url(#dock-goo);
+    will-change: left;
+}
+
+.dock-indicator.is-ready {
+    transition: left 380ms cubic-bezier(.22, 1, .36, 1);
+}
+
+    /* Tapered pointy magnetic extension layered behind and overlapping the circle core */
+    .dock-indicator::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        width: calc(var(--indicator-edge) + var(--magnet-stretch, 0px));
+        height: 26px;
+        background: var(--dock-accent);
+        transform: translateY(-50%);
+        opacity: 0;
+        transition:
+            width 120ms cubic-bezier(.22, 1, .36, 1),
+            opacity 120ms ease;
+        z-index: 0;
+    }
+
+    /* Pull towards the right — tapered point anchored at center */
+    .dock-indicator.pulling-right::after {
+        left: 50%;
+        clip-path: polygon(0 0, 100% 50%, 0 100%);
+        opacity: 1;
+    }
+
+    /* Pull towards the left — tapered point anchored at center */
+    .dock-indicator.pulling-left::after {
+        right: 50%;
+        clip-path: polygon(100% 0, 0 50%, 100% 100%);
+        opacity: 1;
+    }
+
+    /* Original purple circle - always perfectly round */
+    .dock-indicator::before {
+        content: "";
+        position: absolute;
+        width: var(--indicator-size);
+        height: var(--indicator-size);
+        background: var(--dock-accent);
+        border-radius: 50%;
+        z-index: 1;
+    }
+
+/* Individual navigation items */
+.floating-dock ::deep .dock-item {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--dock-text);
+    text-decoration: none !important;
+    border-radius: 999px;
+    background: transparent;
+    position: relative;
+    z-index: 1;
+}
+
+/* Icon appearance */
+.floating-dock ::deep .dock-icon {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 19px;
+    line-height: 1;
+    transition: transform 300ms cubic-bezier(.22, 1, .36, 1), color 250ms ease;
+}
+
+/* Selected icon */
+.floating-dock ::deep .dock-item.active .dock-icon {
+    background: transparent;
+    color: var(--dock-active-icon, #26383E);
+    transform: scale(1.04);
+}
+
+/* Hover effect */
+.floating-dock ::deep .dock-item:not(.active):hover .dock-icon {
+    color: var(--dock-text-hover, #FFFFFF);
+    transform: scale(1.08);
+}
+
+/* Keyboard accessibility */
+.floating-dock ::deep .dock-item:focus-visible {
+    outline: 2px solid var(--dock-focus, #F0E9D9);
+    outline-offset: 2px;
+}
+
+/* Page name centered beneath the whole pill */
+.dock-current-label {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    padding: 7px 17px;
+    border-radius: 999px;
+    background: var(--dock-label-bg, #F0E9D9);
+    color: var(--dock-label-text, #26383E);
+    border: 1px solid var(--dock-label-border, rgba(38, 56, 62, 0.14));
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    animation: labelAppear 300ms ease both;
+}
+
+@keyframes labelAppear {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+/* Stacked action circles above the bottom-left toggle button */
+.dock-theme-toggle,
+.dock-logout-button {
+    position: fixed;
+    left: 32px;
+    width: 58px;
+    height: 58px;
+    padding: 0;
+    border: 1px solid var(--dock-border, rgba(240, 233, 217, 0.28));
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--dock-bg, #668C9D);
+    color: #F0E9D9;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: var(--dock-shadow, 0 10px 28px rgba(38, 56, 62, 0.2));
+    z-index: 1000;
+    transform: translateY(24px) scale(0.6);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        transform 300ms cubic-bezier(.22, 1, .36, 1),
+        opacity 200ms ease,
+        background 0.45s ease,
+        border-color 0.45s ease,
+        box-shadow 0.45s ease;
+}
+
+.dock-theme-toggle {
+    bottom: 122px;
+    font-size: 24px;
+}
+
+.dock-logout-button {
+    bottom: 192px;
+}
+
+    .dock-theme-toggle.expanded {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+        pointer-events: auto;
+        transition-delay: 40ms, 40ms, 0ms, 0ms, 0ms;
+    }
+
+    .dock-logout-button.expanded {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+        pointer-events: auto;
+        transition-delay: 85ms, 85ms, 0ms, 0ms, 0ms;
+    }
+
+    .dock-theme-toggle.expanded:hover {
+        transform: rotate(20deg) scale(1.08);
+    }
+
+    .dock-logout-button.expanded:hover {
+        transform: translateY(-2px) scale(1.08);
+    }
+
+    .dock-logout-button.expanded:hover .logout-icon {
+        transform: translateX(2px);
+    }
+
+    .dock-theme-toggle:focus-visible,
+    .dock-logout-button:focus-visible {
+        outline: 2px solid var(--dock-focus, #F0E9D9);
+        outline-offset: 2px;
+    }
+
+.logout-icon {
+    transition: transform 200ms ease;
+}
+
+/* Smaller screens */
+@media (max-width: 600px) {
+    .dock-menu-toggle {
+        bottom: 32px;
+        left: 16px;
+        width: 54px;
+        height: 54px;
+        font-size: 20px;
+    }
+
+    .floating-dock {
+        bottom: 32px;
+        left: 78px;
+        width: min(340px, calc(100vw - 94px));
+        height: 54px;
+        padding: 5px;
+    }
+
+    .dock-theme-toggle,
+    .dock-logout-button {
+        left: 16px;
+        width: 54px;
+        height: 54px;
+    }
+
+    .dock-theme-toggle {
+        bottom: 96px;
+        font-size: 21px;
+    }
+
+    .dock-logout-button {
+        bottom: 160px;
+    }
+
+        .floating-dock ::deep .dock-icon {
+            width: 35px;
+            height: 35px;
+            font-size: 17px;
+        }
+
+    .dock-indicator {
+        --indicator-size: 35px;
+        --indicator-edge: 17.5px;
+        top: 5px;
+    }
+
+        .dock-indicator::after {
+            height: 24px;
+        }
+}
+
+/* Respect reduced-motion settings */
+@media (prefers-reduced-motion: reduce) {
+    .dock-indicator {
+        filter: none;
+    }
+
+    .dock-menu-toggle,
+    .toggle-glyph,
+    .floating-dock,
+    .dock-indicator,
+    .dock-indicator::before,
+    .dock-indicator::after,
+    .floating-dock ::deep .dock-icon,
+    .dock-current-label,
+    .dock-theme-toggle,
+    .dock-logout-button,
+    .logout-icon {
+        transition: none;
+        animation: none;
+    }
+}

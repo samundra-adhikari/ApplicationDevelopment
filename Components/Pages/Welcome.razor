@@ -1,0 +1,108 @@
+﻿@page "/"
+@layout Layout.WelcomeLayout
+@implements IDisposable
+@inject NavigationManager Navigation
+@inject ThemeService Theme
+
+@using Microsoft.AspNetCore.Components
+
+<div class="welcome-page @(Theme.IsNight ? "night-mode" : "") @(leaving ? "leaving" : "")">
+
+    <button class="theme-toggle" @onclick="ToggleTheme" aria-label="Toggle theme">
+        @if (Theme.IsNight)
+        {
+            <span>☀</span>
+        }
+        else
+        {
+            <span>☾</span>
+        }
+    </button>
+
+    <main class="welcome-content">
+        <div class="greeting-content">
+            <p class="eyebrow">YOUR STUDENT SPACE</p>
+
+            <h1 class="welcome-title">
+                @greeting<span class="period">.</span>
+            </h1>
+
+            <p class="welcome-subtitle">
+                A fresh start begins here.
+            </p>
+
+            <button class="continue-button" @onclick="Continue">
+                <span>Login</span>
+                <span class="arrow">→</span>
+            </button>
+        </div>
+    </main>
+
+    <div class="wave-container" aria-hidden="true">
+        <svg class="waves" viewBox="0 0 1440 400"
+             preserveAspectRatio="none">
+            <path class="wave wave-one"
+                  d="M0,180 C300,300 500,50 800,180 S1200,280 1440,130 L1440,400 L0,400 Z" />
+
+            <path class="wave wave-two"
+                  d="M0,240 C250,100 500,340 800,220 S1200,100 1440,240 L1440,400 L0,400 Z" />
+
+            <path class="wave wave-three"
+                  d="M0,280 C300,180 550,360 850,250 S1200,180 1440,290 L1440,400 L0,400 Z" />
+        </svg>
+    </div>
+
+    @if (leaving)
+    {
+        <div class="transition-overlay"></div>
+    }
+
+</div>
+
+@code {
+    private bool leaving = false;
+
+    private string greeting = GetGreeting();
+
+    protected override void OnInitialized()
+    {
+        Theme.OnThemeChanged += HandleThemeChanged;
+    }
+
+    private void HandleThemeChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private static string GetGreeting()
+    {
+        int hour = DateTime.Now.Hour;
+
+        if (hour < 12)
+            return "Good morning";
+
+        if (hour < 18)
+            return "Good afternoon";
+
+        return "Good evening";
+    }
+
+    private void ToggleTheme()
+    {
+        Theme.Toggle();
+    }
+
+    public void Dispose()
+    {
+        Theme.OnThemeChanged -= HandleThemeChanged;
+    }
+
+    private async Task Continue()
+    {
+        leaving = true;
+
+        await Task.Delay(650);
+
+        Navigation.NavigateTo("/auth");
+    }
+}

@@ -1,0 +1,181 @@
+﻿@page "/home"
+@inject AuthService AccountService
+@inject NavigationManager Navigation
+
+<div class="home-page">
+
+    <div class="ambient-glow glow-one" aria-hidden="true"></div>
+    <div class="ambient-glow glow-two" aria-hidden="true"></div>
+
+    <section class="hero-section">
+        <span class="eyebrow-pill">
+            <span class="status-dot" aria-hidden="true"></span>
+            YOUR STUDENT SPACE
+        </span>
+
+        <h1 class="hero-title">
+            @greeting<span class="period">,</span>
+            <br />
+            <span class="hero-name">@displayName</span><span class="period">.</span>
+        </h1>
+
+        <p class="hero-subtitle">
+            One calm workspace to manage students, organize subjects, track grades,
+            and monitor progress at a glance.
+        </p>
+
+        <div class="hero-actions">
+            <button type="button"
+                    class="hero-btn primary"
+                    @onclick='() => Navigation.NavigateTo("/dashboard")'>
+                <span>Open Dashboard</span>
+            </button>
+
+            <button type="button"
+                    class="hero-btn secondary"
+                    @onclick='() => Navigation.NavigateTo("/students")'>
+                <span>Manage Students</span>
+            </button>
+        </div>
+    </section>
+
+    <section class="features-section">
+        <div class="section-heading">
+            <span class="section-eyebrow">WHAT'S INSIDE</span>
+            <h2>Everything your workflow needs</h2>
+        </div>
+
+        <div class="bento-grid">
+
+            <button type="button"
+                    class="feature-card wide card-delay-1"
+                    @onclick='() => Navigation.NavigateTo("/students")'>
+                <div class="card-top">
+                    <span class="icon-badge">♙</span>
+                    <span class="card-tag">Directory</span>
+                </div>
+                <div class="card-body">
+                    <h3>Students</h3>
+                    <p>
+                        Keep student profiles, contact details, and enrollment records
+                        cleanly organized and easy to look up anytime.
+                    </p>
+                </div>
+                <span class="card-link">Explore Students</span>
+            </button>
+
+            <button type="button"
+                    class="feature-card card-delay-2"
+                    @onclick='() => Navigation.NavigateTo("/subjects")'>
+                <div class="card-top">
+                    <span class="icon-badge">▤</span>
+                    <span class="card-tag">Courses</span>
+                </div>
+                <div class="card-body">
+                    <h3>Subjects</h3>
+                    <p>
+                        Structure your courses, topics, and study materials in one tidy catalog.
+                    </p>
+                </div>
+                <span class="card-link">View Subjects</span>
+            </button>
+
+            <button type="button"
+                    class="feature-card card-delay-3"
+                    @onclick='() => Navigation.NavigateTo("/grades")'>
+                <div class="card-top">
+                    <span class="icon-badge">▥</span>
+                    <span class="card-tag">Progress</span>
+                </div>
+                <div class="card-body">
+                    <h3>Grades</h3>
+                    <p>
+                        Record scores, follow academic performance, and spot trends early.
+                    </p>
+                </div>
+                <span class="card-link">Check Grades</span>
+            </button>
+
+            <button type="button"
+                    class="feature-card wide card-delay-4"
+                    @onclick='() => Navigation.NavigateTo("/dashboard")'>
+                <div class="card-top">
+                    <span class="icon-badge">⊞</span>
+                    <span class="card-tag">Insights</span>
+                </div>
+                <div class="card-body">
+                    <h3>Dashboard</h3>
+                    <p>
+                        See the big picture with quick stats, activity summaries,
+                        and workspace metrics gathered into a single clear view.
+                    </p>
+                </div>
+                <span class="card-link">Open Dashboard</span>
+            </button>
+
+        </div>
+    </section>
+
+    <section class="highlights-section" aria-label="Additional features">
+        <div class="section-heading">
+            <span class="section-eyebrow">BUILT-IN CONVENIENCES</span>
+            <h2>Additional features</h2>
+        </div>
+
+        <div class="highlights-strip">
+            <div class="highlight-item">
+                <span class="highlight-icon" aria-hidden="true">⌕</span>
+                <div>
+                    <strong>Quick Search</strong>
+                    <span>Start typing anywhere or hover near the top</span>
+                </div>
+            </div>
+
+            <div class="highlight-item">
+                <span class="highlight-icon" aria-hidden="true">☾</span>
+                <div>
+                    <strong>Light &amp; Dark Theme</strong>
+                    <span>Saved automatically with the dock toggle</span>
+                </div>
+            </div>
+
+            <div class="highlight-item">
+                <span class="highlight-icon" aria-hidden="true">◈</span>
+                <div>
+                    <strong>Fluid Navigation</strong>
+                    <span>Expand the corner menu anytime to move around</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+@code {
+    private string greeting = GetGreeting();
+    private string displayName = "there";
+
+    protected override void OnInitialized()
+    {
+        greeting = GetGreeting();
+
+        var user = AccountService.CurrentUser?.Username;
+        if (!string.IsNullOrWhiteSpace(user))
+        {
+            displayName = user;
+        }
+    }
+
+    private static string GetGreeting()
+    {
+        int hour = DateTime.Now.Hour;
+
+        if (hour < 12)
+            return "Good morning";
+
+        if (hour < 18)
+            return "Good afternoon";
+
+        return "Good evening";
+    }
+}
