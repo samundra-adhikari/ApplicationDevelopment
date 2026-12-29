@@ -105,7 +105,6 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 18px;
     padding: 15px 36px;
     border: none;
     border-radius: 50px;
@@ -122,15 +121,6 @@
         transform: translateY(-4px);
         box-shadow: 0 12px 28px rgba(38, 56, 62, 0.2);
     }
-
-.arrow {
-    font-size: 1.3rem;
-    transition: transform 0.3s ease;
-}
-
-.continue-button:hover .arrow {
-    transform: translateX(5px);
-}
 
 /* FLOWING WAVES */
 

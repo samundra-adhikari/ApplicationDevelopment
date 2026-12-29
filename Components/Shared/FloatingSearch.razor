@@ -1,7 +1,7 @@
 ﻿@implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<div class="floating-search @(expanded ? "expanded" : "")">
+<div class="floating-search @(IsNight ? "night-mode" : "") @(expanded ? "expanded" : "")">
 
     <div class="search-box">
 
@@ -25,10 +25,10 @@
             </button>
         }
 
-        <button class="search-close"
-                @onclick="CloseSearch"
-                aria-label="Close search">
-            ESC
+        <button type="button"
+                class="search-filter"
+                aria-label="Filter search">
+            Filter
         </button>
 
     </div>
@@ -61,6 +61,8 @@
 </div>
 
 @code {
+    [Parameter] public bool IsNight { get; set; }
+
     private bool expanded = false;
     private string searchText = "";
     private string activeFilter = "All";

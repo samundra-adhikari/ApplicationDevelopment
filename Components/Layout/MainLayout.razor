@@ -5,6 +5,46 @@
 
 <div class="app-layout @(Theme.IsNight ? "night-mode" : "")">
 
+    <div class="day-clouds" aria-hidden="true">
+        <svg class="cloud-layer day-cloud-back" viewBox="0 0 2880 280" preserveAspectRatio="none">
+            <path d="M0,192 C110,120 220,126 330,174 C420,96 580,92 680,162 C790,118 930,122 1040,172 C1160,104 1300,110 1440,192 L1440,280 L0,280 Z" />
+            <path transform="translate(1440,0)" d="M0,192 C110,120 220,126 330,174 C420,96 580,92 680,162 C790,118 930,122 1040,172 C1160,104 1300,110 1440,192 L1440,280 L0,280 Z" />
+        </svg>
+
+        <div class="day-birds">
+            <div class="bird-group bird-ltr">
+                <svg class="bird bird-1" viewBox="0 0 36 16" aria-hidden="true">
+                    <path d="M2,11 Q9,2 18,9 Q27,2 34,11" />
+                </svg>
+                <svg class="bird bird-2" viewBox="0 0 36 16" aria-hidden="true">
+                    <path d="M2,11 Q9,2 18,9 Q27,2 34,11" />
+                </svg>
+                <svg class="bird bird-3" viewBox="0 0 36 16" aria-hidden="true">
+                    <path d="M2,11 Q9,2 18,9 Q27,2 34,11" />
+                </svg>
+            </div>
+
+            <div class="bird-group bird-rtl">
+                <svg class="bird bird-4" viewBox="0 0 36 16" aria-hidden="true">
+                    <path d="M2,11 Q9,2 18,9 Q27,2 34,11" />
+                </svg>
+                <svg class="bird bird-5" viewBox="0 0 36 16" aria-hidden="true">
+                    <path d="M2,11 Q9,2 18,9 Q27,2 34,11" />
+                </svg>
+            </div>
+        </div>
+
+        <svg class="cloud-layer day-cloud-mid" viewBox="0 0 2880 280" preserveAspectRatio="none">
+            <path d="M0,210 C130,140 270,144 390,196 C490,126 650,128 760,190 C880,144 1020,146 1130,196 C1250,142 1350,152 1440,210 L1440,280 L0,280 Z" />
+            <path transform="translate(1440,0)" d="M0,210 C130,140 270,144 390,196 C490,126 650,128 760,190 C880,144 1020,146 1130,196 C1250,142 1350,152 1440,210 L1440,280 L0,280 Z" />
+        </svg>
+
+        <svg class="cloud-layer day-cloud-front" viewBox="0 0 2880 280" preserveAspectRatio="none">
+            <path d="M0,228 C150,174 300,178 440,218 C560,160 720,164 850,214 C970,170 1120,172 1250,218 C1340,186 1395,192 1440,228 L1440,280 L0,280 Z" />
+            <path transform="translate(1440,0)" d="M0,228 C150,174 300,178 440,218 C560,160 720,164 850,214 C970,170 1120,172 1250,218 C1340,186 1395,192 1440,228 L1440,280 L0,280 Z" />
+        </svg>
+    </div>
+
     <div class="night-clouds" aria-hidden="true">
         <svg class="cloud-layer cloud-back" viewBox="0 0 2880 220" preserveAspectRatio="none">
             <path d="M0,165 C70,120 150,120 220,150 C280,90 400,85 470,138 C550,102 650,110 720,152 C800,92 930,88 1010,142 C1085,108 1190,112 1265,152 C1330,118 1390,122 1440,148 L1440,220 L0,220 Z" />
@@ -30,7 +70,7 @@
 
     </main>
 
-    <FloatingSearch />
+    <FloatingSearch IsNight="@Theme.IsNight" />
 
     <FloatingDock IsNight="@Theme.IsNight" OnToggleTheme="ToggleTheme" />
 

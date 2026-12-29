@@ -3,14 +3,25 @@
 ========================================= */
 
 .floating-search {
-    --search-surface: rgba(255, 255, 255, 0.88);
-    --search-panel-surface: rgba(255, 255, 255, 0.94);
-    --search-border: rgba(102, 140, 157, 0.28);
+    --search-surface: rgba(240, 233, 217, 0.84);
+    --search-surface-focus: rgba(248, 244, 236, 0.94);
+    --search-panel-surface: rgba(244, 239, 227, 0.92);
+    --search-border: rgba(102, 140, 157, 0.3);
+    --search-border-focus: rgba(102, 140, 157, 0.58);
     --search-primary: #668C9D;
-    --search-secondary: #80A5B0;
-    --search-mist: #A5C1C4;
+    --search-secondary: #78919A;
     --search-text: #26383E;
     --search-on-primary: #F0E9D9;
+    --search-hover-bg: rgba(102, 140, 157, 0.14);
+    --search-hover-bg-strong: rgba(102, 140, 157, 0.24);
+    --search-btn-bg: rgba(102, 140, 157, 0.12);
+    --search-btn-border: rgba(102, 140, 157, 0.28);
+    --search-btn-hover-border: rgba(102, 140, 157, 0.48);
+    --search-chip-bg: rgba(255, 255, 255, 0.42);
+    --search-chip-hover: rgba(165, 193, 196, 0.32);
+    --search-shadow: 0 10px 28px rgba(38, 56, 62, 0.14);
+    --search-shadow-focus: 0 12px 32px rgba(38, 56, 62, 0.18);
+    --search-panel-shadow: 0 14px 34px rgba(38, 56, 62, 0.16);
     position: fixed;
     top: 28px;
     left: 50%;
@@ -23,6 +34,28 @@
     transition:
         opacity 200ms cubic-bezier(.22, 1, .36, 1),
         transform 220ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.floating-search.night-mode {
+    --search-surface: rgba(32, 59, 73, 0.84);
+    --search-surface-focus: rgba(32, 59, 73, 0.95);
+    --search-panel-surface: rgba(27, 50, 62, 0.94);
+    --search-border: rgba(145, 183, 197, 0.26);
+    --search-border-focus: rgba(145, 183, 197, 0.54);
+    --search-primary: #91B7C5;
+    --search-secondary: #A5C1C4;
+    --search-text: #F0E9D9;
+    --search-on-primary: #182B35;
+    --search-hover-bg: rgba(145, 183, 197, 0.16);
+    --search-hover-bg-strong: rgba(145, 183, 197, 0.28);
+    --search-btn-bg: rgba(145, 183, 197, 0.12);
+    --search-btn-border: rgba(145, 183, 197, 0.26);
+    --search-btn-hover-border: rgba(145, 183, 197, 0.48);
+    --search-chip-bg: rgba(24, 43, 53, 0.55);
+    --search-chip-hover: rgba(145, 183, 197, 0.2);
+    --search-shadow: 0 10px 30px rgba(0, 0, 0, 0.34);
+    --search-shadow-focus: 0 12px 34px rgba(0, 0, 0, 0.42);
+    --search-panel-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
 }
 
 .floating-search.search-visible,
@@ -46,19 +79,19 @@
     background: var(--search-surface);
     border: 1px solid var(--search-border);
     border-radius: 999px;
-    box-shadow: 0 10px 28px rgba(38, 56, 62, 0.12);
+    box-shadow: var(--search-shadow);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     transition:
-        border-color 180ms ease,
-        box-shadow 180ms ease,
-        background-color 180ms ease;
+        border-color 220ms ease,
+        box-shadow 220ms ease,
+        background-color 350ms ease;
 }
 
 .search-box:focus-within {
-    background: rgba(255, 255, 255, 0.96);
-    border-color: rgba(102, 140, 157, 0.55);
-    box-shadow: 0 12px 32px rgba(38, 56, 62, 0.16);
+    background: var(--search-surface-focus);
+    border-color: var(--search-border-focus);
+    box-shadow: var(--search-shadow-focus);
 }
 
 /* =========================================
@@ -86,7 +119,7 @@
 }
 
 .search-trigger:hover {
-    background: rgba(102, 140, 157, 0.14);
+    background: var(--search-hover-bg);
     color: var(--search-text);
 }
 
@@ -114,13 +147,13 @@
 }
 
 .search-input::placeholder {
-    color: var(--search-primary);
+    color: var(--search-secondary);
     opacity: 0.85;
     font-weight: 400;
 }
 
 /* =========================================
-   CLEAR & ESC BUTTONS
+   CLEAR & FILTER BUTTONS
 ========================================= */
 
 .clear-search {
@@ -133,7 +166,7 @@
     justify-content: center;
     border: none;
     border-radius: 50%;
-    background: rgba(102, 140, 157, 0.14);
+    background: var(--search-hover-bg);
     color: var(--search-text);
     font-size: 1rem;
     line-height: 1;
@@ -144,7 +177,7 @@
 }
 
 .clear-search:hover {
-    background: rgba(102, 140, 157, 0.26);
+    background: var(--search-hover-bg-strong);
 }
 
 .clear-search:focus-visible {
@@ -152,17 +185,17 @@
     outline-offset: 2px;
 }
 
-.search-close {
+.search-filter {
     flex-shrink: 0;
-    padding: 5px 10px;
-    border: 1px solid rgba(102, 140, 157, 0.24);
+    padding: 6px 12px;
+    border: 1px solid var(--search-btn-border);
     border-radius: 999px;
-    background: rgba(102, 140, 157, 0.1);
+    background: var(--search-btn-bg);
     color: var(--search-primary);
     font-family: inherit;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
     line-height: 1;
     cursor: pointer;
     transition:
@@ -171,13 +204,13 @@
         color 160ms ease;
 }
 
-.search-close:hover {
-    background: rgba(102, 140, 157, 0.2);
-    border-color: rgba(102, 140, 157, 0.42);
+.search-filter:hover {
+    background: var(--search-hover-bg-strong);
+    border-color: var(--search-btn-hover-border);
     color: var(--search-text);
 }
 
-.search-close:focus-visible {
+.search-filter:focus-visible {
     outline: 2px solid var(--search-primary);
     outline-offset: 2px;
 }
@@ -193,7 +226,7 @@
     background: var(--search-panel-surface);
     border: 1px solid var(--search-border);
     border-radius: 20px;
-    box-shadow: 0 14px 34px rgba(38, 56, 62, 0.14);
+    box-shadow: var(--search-panel-shadow);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     animation: searchPanelIn 180ms cubic-bezier(.22, 1, .36, 1) both;
@@ -228,9 +261,9 @@
 
 .filter-chip {
     padding: 6px 13px;
-    border: 1px solid rgba(102, 140, 157, 0.28);
+    border: 1px solid var(--search-btn-border);
     border-radius: 999px;
-    background: rgba(240, 233, 217, 0.45);
+    background: var(--search-chip-bg);
     color: var(--search-text);
     font-family: inherit;
     font-size: 0.8rem;
@@ -245,8 +278,8 @@
 }
 
 .filter-chip:hover {
-    background: rgba(165, 193, 196, 0.35);
-    border-color: rgba(102, 140, 157, 0.45);
+    background: var(--search-chip-hover);
+    border-color: var(--search-btn-hover-border);
 }
 
 .filter-chip.selected {
@@ -295,7 +328,7 @@
     .search-box,
     .search-trigger,
     .clear-search,
-    .search-close,
+    .search-filter,
     .search-panel,
     .filter-chip {
         transition: none;

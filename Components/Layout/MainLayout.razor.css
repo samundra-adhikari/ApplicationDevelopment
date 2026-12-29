@@ -95,6 +95,171 @@
 }
 
 /* =========================================
+   DRIFTING DAY CLOUDS & FLYING BIRDS
+========================================= */
+
+.day-clouds {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 310px;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 1;
+    transition: opacity 0.65s ease;
+    mask-image: linear-gradient(to bottom, transparent 0%, black 34%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 34%);
+}
+
+.app-layout.night-mode .day-clouds {
+    opacity: 0;
+}
+
+.day-birds {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.bird-group {
+    position: absolute;
+    left: 0;
+    width: 110px;
+    height: 46px;
+    will-change: transform, opacity;
+}
+
+.bird-ltr {
+    top: 46px;
+    animation: flyLeftToRight 28s linear infinite;
+}
+
+.bird-rtl {
+    top: 86px;
+    animation: flyRightToLeft 34s linear infinite;
+    animation-delay: -14s;
+}
+
+.bird {
+    position: absolute;
+    fill: none;
+    stroke: rgba(38, 56, 62, 0.34);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transform-origin: center;
+    animation: birdFlap 1.4s ease-in-out infinite alternate;
+}
+
+.bird-1 {
+    width: 22px;
+    top: 6px;
+    left: 0;
+    animation-delay: 0s;
+}
+
+.bird-2 {
+    width: 17px;
+    top: 18px;
+    left: 28px;
+    stroke: rgba(102, 140, 157, 0.44);
+    animation-delay: -0.45s;
+}
+
+.bird-3 {
+    width: 14px;
+    top: 2px;
+    left: 46px;
+    stroke: rgba(102, 140, 157, 0.38);
+    animation-delay: -0.9s;
+}
+
+.bird-4 {
+    width: 20px;
+    top: 4px;
+    left: 16px;
+    animation-delay: -0.2s;
+}
+
+.bird-5 {
+    width: 15px;
+    top: 18px;
+    left: 42px;
+    stroke: rgba(102, 140, 157, 0.42);
+    animation-delay: -0.75s;
+}
+
+.day-cloud-back {
+    fill: rgba(165, 193, 196, 0.42);
+    animation: cloudDrift 56s linear infinite;
+}
+
+.day-cloud-mid {
+    fill: rgba(128, 165, 176, 0.36);
+    animation: cloudDrift 40s linear infinite;
+}
+
+.day-cloud-front {
+    fill: rgba(255, 251, 242, 0.64);
+    animation: cloudDrift 28s linear infinite;
+}
+
+@keyframes flyLeftToRight {
+    0% {
+        transform: translateX(-14vw) translateY(6px);
+        opacity: 0;
+    }
+
+    4% {
+        opacity: 1;
+    }
+
+    42% {
+        transform: translateX(108vw) translateY(-10px);
+        opacity: 1;
+    }
+
+    46%, 100% {
+        transform: translateX(112vw) translateY(-10px);
+        opacity: 0;
+    }
+}
+
+@keyframes flyRightToLeft {
+    0% {
+        transform: translateX(110vw) translateY(4px);
+        opacity: 0;
+    }
+
+    4% {
+        opacity: 1;
+    }
+
+    40% {
+        transform: translateX(-12vw) translateY(-8px);
+        opacity: 1;
+    }
+
+    44%, 100% {
+        transform: translateX(-16vw) translateY(-8px);
+        opacity: 0;
+    }
+}
+
+@keyframes birdFlap {
+    from {
+        transform: scaleY(1);
+    }
+
+    to {
+        transform: scaleY(0.55);
+    }
+}
+
+/* =========================================
    DRIFTING NIGHT CLOUDS
 ========================================= */
 
@@ -174,6 +339,9 @@
 @media (prefers-reduced-motion: reduce) {
     .app-layout,
     .page-transition,
+    .day-clouds,
+    .bird-group,
+    .bird,
     .night-clouds,
     .cloud-layer {
         transition: none;

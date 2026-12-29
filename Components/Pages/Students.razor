@@ -1,0 +1,368 @@
+@page "/students"
+@implements IDisposable
+@inject StudentService StudentDirectory
+@inject ThemeService Theme
+
+<div class="students-page @(Theme.IsNight ? "night-mode" : "")">
+
+    <section class="students-header">
+        <p class="eyebrow">STUDENT DIRECTORY</p>
+        <h1>Students<span class="period">.</span></h1>
+        <p class="subtitle">
+            View student details, add new profiles, and manage account status.
+        </p>
+    </section>
+
+    <section class="students-section">
+        <div class="toolbar">
+            <div class="toolbar-info">
+                <h2 class="section-title">Student List</h2>
+                <p class="section-message">
+                    @StudentDirectory.Students.Count @(StudentDirectory.Students.Count == 1 ? "student" : "students") currently stored.
+                </p>
+            </div>
+
+            <div class="toolbar-actions">
+                <button type="button"
+                        class="action-btn secondary-btn"
+                        @onclick="OpenEditModal"
+                        disabled="@(StudentDirectory.Students.Count == 0)">
+                    Edit
+                </button>
+
+                <button type="button"
+                        class="action-btn primary-btn"
+                        @onclick="OpenAddModal">
+                    + Add Student
+                </button>
+            </div>
+        </div>
+
+        <div class="students-box">
+            @if (StudentDirectory.Students.Count == 0)
+            {
+                <div class="empty-state">
+                    <div class="empty-icon" aria-hidden="true">♙</div>
+                    <h3>No students yet</h3>
+                    <p>Click <strong>+ Add Student</strong> to add your first student record.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="students-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>First Name</th>
+                                <th>Last Name</th>
+                                <th>Phone Number</th>
+                                <th>Email ID</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var student in StudentDirectory.Students)
+                            {
+                                <tr class="student-row @(!student.IsActive ? "inactive-row" : "")"
+                                    @onclick="() => OpenEditModalFor(student.Id)"
+                                    title="Click to edit @student.FullName">
+                                    <td class="cell-id">@student.Id</td>
+                                    <td class="cell-name">@student.FirstName</td>
+                                    <td class="cell-name">@student.LastName</td>
+                                    <td class="cell-muted">@(string.IsNullOrWhiteSpace(student.PhoneNumber) ? "—" : student.PhoneNumber)</td>
+                                    <td class="cell-muted">@(string.IsNullOrWhiteSpace(student.Email) ? "—" : student.Email)</td>
+                                    <td>
+                                        <span class="status-pill @(student.IsActive ? "active" : "inactive")">
+                                            <span class="status-dot"></span>
+                                            @(student.IsActive ? "Active" : "Inactive")
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+
+    @* ADD STUDENT MODAL *@
+    @if (showAddModal)
+    {
+        <div class="modal-backdrop" @onclick="CloseAddModal">
+            <div class="modal-card" @onclick:stopPropagation="true" role="dialog" aria-modal="true" aria-labelledby="add-student-title">
+                <div class="modal-header">
+                    <div>
+                        <p class="modal-eyebrow">NEW RECORD</p>
+                        <h2 id="add-student-title">Add Student</h2>
+                    </div>
+                    <button type="button" class="modal-close" @onclick="CloseAddModal" aria-label="Close modal">×</button>
+                </div>
+
+                @if (!string.IsNullOrEmpty(addError))
+                {
+                    <div class="form-error">@addError</div>
+                }
+
+                <div class="form-grid">
+                    <div class="form-field full-width">
+                        <label for="add-id">ID</label>
+                        <input id="add-id" type="text" placeholder="e.g. STU-001" @bind="addDraft.Id" />
+                    </div>
+
+                    <div class="form-field">
+                        <label for="add-first">First Name</label>
+                        <input id="add-first" type="text" placeholder="First name" @bind="addDraft.FirstName" />
+                    </div>
+
+                    <div class="form-field">
+                        <label for="add-last">Last Name</label>
+                        <input id="add-last" type="text" placeholder="Last name" @bind="addDraft.LastName" />
+                    </div>
+
+                    <div class="form-field">
+                        <label for="add-phone">Phone Number</label>
+                        <input id="add-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit number" @bind="addDraft.PhoneNumber" />
+                    </div>
+
+                    <div class="form-field">
+                        <label for="add-email">Email ID</label>
+                        <input id="add-email" type="email" placeholder="name@example.com" @bind="addDraft.Email" />
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="action-btn secondary-btn" @onclick="CloseAddModal">Cancel</button>
+                    <button type="button" class="action-btn primary-btn" @onclick="SaveNewStudent">Save Student</button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @* EDIT STUDENT MODAL *@
+    @if (showEditModal)
+    {
+        <div class="modal-backdrop" @onclick="CloseEditModal">
+            <div class="modal-card" @onclick:stopPropagation="true" role="dialog" aria-modal="true" aria-labelledby="edit-student-title">
+                <div class="modal-header">
+                    <div>
+                        <p class="modal-eyebrow">MANAGE RECORD</p>
+                        <h2 id="edit-student-title">Edit Student</h2>
+                    </div>
+                    <button type="button" class="modal-close" @onclick="CloseEditModal" aria-label="Close modal">×</button>
+                </div>
+
+                <div class="form-field selector-field">
+                    <label for="select-student">Select Student</label>
+                    <select id="select-student" value="@selectedStudentId" @onchange="OnStudentSelected">
+                        <option value="">— Choose a student —</option>
+                        @foreach (var student in StudentDirectory.Students)
+                        {
+                            <option value="@student.Id">
+                                @student.Id — @student.FullName (@(student.IsActive ? "Active" : "Inactive"))
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                @if (!string.IsNullOrEmpty(editError))
+                {
+                    <div class="form-error">@editError</div>
+                }
+
+                @if (editDraft is not null)
+                {
+                    <div class="form-grid">
+                        <div class="form-field full-width">
+                            <label for="edit-id">ID</label>
+                            <input id="edit-id" type="text" @bind="editDraft.Id" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="edit-first">First Name</label>
+                            <input id="edit-first" type="text" @bind="editDraft.FirstName" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="edit-last">Last Name</label>
+                            <input id="edit-last" type="text" @bind="editDraft.LastName" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="edit-phone">Phone Number</label>
+                            <input id="edit-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit number" @bind="editDraft.PhoneNumber" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="edit-email">Email ID</label>
+                            <input id="edit-email" type="email" @bind="editDraft.Email" />
+                        </div>
+
+                        <div class="form-field full-width status-field">
+                            <label>Status</label>
+                            <div class="status-control">
+                                <span class="status-pill @(editDraft.IsActive ? "active" : "inactive")">
+                                    <span class="status-dot"></span>
+                                    @(editDraft.IsActive ? "Active" : "Inactive")
+                                </span>
+
+                                <button type="button"
+                                        class="status-toggle-btn @(editDraft.IsActive ? "deactivate" : "activate")"
+                                        @onclick="ToggleEditStatus">
+                                    @(editDraft.IsActive ? "Deactivate" : "Activate")
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer edit-footer">
+                        <button type="button" class="action-btn danger-btn" @onclick="DeleteSelectedStudent">
+                            Delete
+                        </button>
+
+                        <div class="footer-right">
+                            <button type="button" class="action-btn secondary-btn" @onclick="CloseEditModal">Cancel</button>
+                            <button type="button" class="action-btn primary-btn" @onclick="SaveEditedStudent">Save Changes</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="select-hint">
+                        Select a student above to view, edit, change status, or delete their record.
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="action-btn secondary-btn" @onclick="CloseEditModal">Close</button>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+</div>
+
+@code {
+    private bool showAddModal = false;
+    private bool showEditModal = false;
+
+    private StudentRecord addDraft = new();
+    private string? addError;
+
+    private string selectedStudentId = string.Empty;
+    private StudentRecord? editDraft;
+    private string? editError;
+
+    protected override void OnInitialized()
+    {
+        Theme.OnThemeChanged += HandleThemeChanged;
+    }
+
+    private void HandleThemeChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OpenAddModal()
+    {
+        addDraft = new StudentRecord();
+        addError = null;
+        showAddModal = true;
+    }
+
+    private void CloseAddModal()
+    {
+        showAddModal = false;
+        addError = null;
+    }
+
+    private void SaveNewStudent()
+    {
+        var result = StudentDirectory.AddStudent(addDraft);
+        if (!result.Success)
+        {
+            addError = result.Error;
+            return;
+        }
+
+        showAddModal = false;
+        addError = null;
+    }
+
+    private void OpenEditModal()
+    {
+        selectedStudentId = string.Empty;
+        editDraft = null;
+        editError = null;
+        showEditModal = true;
+    }
+
+    private void OpenEditModalFor(string studentId)
+    {
+        LoadStudentForEdit(studentId);
+        showEditModal = true;
+    }
+
+    private void CloseEditModal()
+    {
+        showEditModal = false;
+        selectedStudentId = string.Empty;
+        editDraft = null;
+        editError = null;
+    }
+
+    private void OnStudentSelected(ChangeEventArgs e)
+    {
+        var id = e.Value?.ToString() ?? string.Empty;
+        LoadStudentForEdit(id);
+    }
+
+    private void LoadStudentForEdit(string id)
+    {
+        selectedStudentId = id;
+        editError = null;
+
+        var match = StudentDirectory.Students.FirstOrDefault(s =>
+            string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+
+        editDraft = match?.Clone();
+    }
+
+    private void ToggleEditStatus()
+    {
+        if (editDraft is null)
+            return;
+
+        editDraft.IsActive = !editDraft.IsActive;
+    }
+
+    private void SaveEditedStudent()
+    {
+        if (editDraft is null || string.IsNullOrEmpty(selectedStudentId))
+            return;
+
+        var result = StudentDirectory.UpdateStudent(selectedStudentId, editDraft);
+        if (!result.Success)
+        {
+            editError = result.Error;
+            return;
+        }
+
+        CloseEditModal();
+    }
+
+    private void DeleteSelectedStudent()
+    {
+        if (string.IsNullOrEmpty(selectedStudentId))
+            return;
+
+        StudentDirectory.DeleteStudent(selectedStudentId);
+        CloseEditModal();
+    }
+
+    public void Dispose()
+    {
+        Theme.OnThemeChanged -= HandleThemeChanged;
+    }
+}

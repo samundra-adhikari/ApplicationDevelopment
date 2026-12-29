@@ -18,6 +18,7 @@ namespace Coursework
             builder.Services.AddMauiBlazorWebView();
             builder.Services.AddSingleton<AuthService>();
             builder.Services.AddSingleton<ThemeService>();
+            builder.Services.AddSingleton<StudentService>();
 
 #if DEBUG
     		builder.Services.AddBlazorWebViewDeveloperTools();
