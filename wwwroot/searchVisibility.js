@@ -4,8 +4,12 @@ let searchInput = null;
 let pointerNearSearch = false;
 let escapeDismissed = false;
 
+function isModalOpen() {
+    return document.querySelector(".modal-backdrop") !== null;
+}
+
 function showSearch() {
-    if (!searchElement) return;
+    if (!searchElement || isModalOpen()) return;
     searchElement.classList.add("search-visible");
 }
 
@@ -16,17 +20,35 @@ function hideSearch() {
     searchElement.classList.remove("search-visible");
 }
 
-function handlePointerMove(event) {
-    if (!searchElement) return;
-
-    const rect = searchElement.getBoundingClientRect();
-    const buffer = 55;
-
-    pointerNearSearch =
+function isPointerNearRect(event, rect, buffer) {
+    return (
         event.clientX >= rect.left - buffer &&
         event.clientX <= rect.right + buffer &&
         event.clientY >= rect.top - buffer &&
-        event.clientY <= rect.bottom + buffer;
+        event.clientY <= rect.bottom + buffer
+    );
+}
+
+function handlePointerMove(event) {
+    if (!searchElement) return;
+
+    if (isModalOpen()) {
+        searchElement.classList.remove("search-visible");
+        return;
+    }
+
+    const buffer = 55;
+    pointerNearSearch = isPointerNearRect(event, searchElement.getBoundingClientRect(), buffer);
+
+    if (!pointerNearSearch) {
+        const popups = searchElement.querySelectorAll(".filter-popup, .search-panel, .fd-menu");
+        for (const popup of popups) {
+            if (isPointerNearRect(event, popup.getBoundingClientRect(), buffer)) {
+                pointerNearSearch = true;
+                break;
+            }
+        }
+    }
 
     if (pointerNearSearch && !escapeDismissed) {
         showSearch();
@@ -38,6 +60,8 @@ function handlePointerMove(event) {
 
 function handleKeyboard(event) {
     if (!searchElement || !searchInput) return;
+
+    if (isModalOpen()) return;
 
     if (event.key === "Escape") {
         escapeDismissed = true;

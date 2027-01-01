@@ -1,0 +1,253 @@
+.fd-root {
+    --fd-pill-bg: rgba(102, 140, 157, 0.12);
+    --fd-pill-hover: rgba(102, 140, 157, 0.22);
+    --fd-pill-border: rgba(102, 140, 157, 0.28);
+    --fd-border-strong: rgba(102, 140, 157, 0.5);
+    --fd-primary: #668C9D;
+    --fd-on-primary: #F0E9D9;
+    --fd-text: #26383E;
+    --fd-menu-bg: rgba(244, 239, 227, 0.97);
+    --fd-menu-border: rgba(102, 140, 157, 0.28);
+    --fd-menu-shadow: 0 16px 34px rgba(38, 56, 62, 0.16);
+    --fd-opt-hover: rgba(102, 140, 157, 0.14);
+    --fd-opt-selected-bg: rgba(102, 140, 157, 0.18);
+
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+}
+
+.fd-root.fd-open {
+    z-index: 60;
+}
+
+.fd-root.night-mode {
+    --fd-pill-bg: rgba(145, 183, 197, 0.12);
+    --fd-pill-hover: rgba(145, 183, 197, 0.22);
+    --fd-pill-border: rgba(145, 183, 197, 0.26);
+    --fd-border-strong: rgba(145, 183, 197, 0.5);
+    --fd-primary: #91B7C5;
+    --fd-on-primary: #182B35;
+    --fd-text: #F0E9D9;
+    --fd-menu-bg: rgba(27, 50, 62, 0.97);
+    --fd-menu-border: rgba(145, 183, 197, 0.28);
+    --fd-menu-shadow: 0 18px 38px rgba(0, 0, 0, 0.42);
+    --fd-opt-hover: rgba(145, 183, 197, 0.16);
+    --fd-opt-selected-bg: rgba(145, 183, 197, 0.22);
+}
+
+.fd-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 9px;
+    width: 100%;
+    padding: 8px 13px 8px 15px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    border: 1px solid var(--fd-pill-border);
+    background-color: var(--fd-pill-bg);
+    color: var(--fd-text);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.25;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.fd-trigger:hover,
+.fd-root.fd-open .fd-trigger {
+    background-color: var(--fd-pill-hover);
+    border-color: var(--fd-border-strong);
+}
+
+.fd-trigger:focus-visible {
+    border-color: var(--fd-primary);
+    box-shadow: 0 0 0 3px rgba(102, 140, 157, 0.18);
+}
+
+.fd-trigger.fd-active {
+    background-color: var(--fd-primary);
+    border-color: var(--fd-primary);
+    color: var(--fd-on-primary);
+}
+
+.fd-trigger.fd-active:hover,
+.fd-root.fd-open .fd-trigger.fd-active {
+    background-color: var(--fd-primary);
+    border-color: var(--fd-primary);
+}
+
+.fd-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fd-chevron {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    color: var(--fd-primary);
+    transition: transform 180ms cubic-bezier(.22, 1, .36, 1), color 160ms ease;
+}
+
+.fd-trigger.fd-active .fd-chevron {
+    color: var(--fd-on-primary);
+}
+
+.fd-root.fd-open .fd-chevron {
+    transform: rotate(180deg);
+}
+
+/* Transparent click-away layer */
+.fd-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: transparent;
+}
+
+/* Curved, padded dropdown menu */
+.fd-menu {
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 0;
+    z-index: 50;
+    min-width: max(100%, 190px);
+    max-height: 280px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 7px;
+    list-style: none;
+    box-sizing: border-box;
+    background: var(--fd-menu-bg);
+    border: 1px solid var(--fd-menu-border);
+    border-radius: 18px;
+    box-shadow: var(--fd-menu-shadow);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    animation: fdMenuIn 150ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.fd-menu.fd-align-end {
+    left: auto;
+    right: 0;
+}
+
+.fd-menu::-webkit-scrollbar {
+    width: 5px;
+}
+
+.fd-menu::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 10px 0;
+}
+
+.fd-menu::-webkit-scrollbar-thumb {
+    background: rgba(102, 140, 157, 0.45);
+    border-radius: 999px;
+}
+
+.fd-root.night-mode .fd-menu::-webkit-scrollbar-thumb {
+    background: rgba(145, 183, 197, 0.45);
+}
+
+.fd-option {
+    width: 100%;
+    padding: 9px 13px;
+    border: none;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--fd-text);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    white-space: nowrap;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.fd-option:hover {
+    background: var(--fd-opt-hover);
+}
+
+.fd-option.fd-selected {
+    background: var(--fd-opt-selected-bg);
+    color: var(--fd-primary);
+    font-weight: 700;
+}
+
+.fd-option-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fd-check {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: var(--fd-primary);
+}
+
+/* Compact variant for FloatingSearch filter popup */
+.fd-compact {
+    width: 100%;
+}
+
+.fd-compact .fd-trigger {
+    padding: 7px 11px 7px 12px;
+    border-radius: 12px;
+    font-size: 0.78rem;
+}
+
+.fd-compact .fd-menu {
+    min-width: 100%;
+    max-height: 210px;
+    padding: 6px;
+    border-radius: 15px;
+}
+
+.fd-compact .fd-option {
+    padding: 7px 11px;
+    border-radius: 9px;
+    font-size: 0.79rem;
+}
+
+@keyframes fdMenuIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fd-trigger,
+    .fd-chevron,
+    .fd-menu,
+    .fd-option {
+        transition: none;
+        animation: none;
+    }
+}

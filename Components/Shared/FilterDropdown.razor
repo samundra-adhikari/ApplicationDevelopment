@@ -1,0 +1,88 @@
+<div class="fd-root @(Compact ? "fd-compact" : "") @(IsNight ? "night-mode" : "") @(isOpen ? "fd-open" : "")"
+     @onkeydown="HandleKeyDown">
+
+    <button type="button"
+            class="fd-trigger @(IsActive ? "fd-active" : "")"
+            @onclick="ToggleMenu"
+            aria-haspopup="listbox"
+            aria-expanded="@isOpen"
+            aria-label="@AriaLabel">
+        <span class="fd-label">@SelectedLabel</span>
+        <svg class="fd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+    </button>
+
+    @if (isOpen)
+    {
+        <div class="fd-backdrop" @onclick="CloseMenu"></div>
+
+        <ul class="fd-menu @(AlignEnd ? "fd-align-end" : "")" role="listbox" aria-label="@AriaLabel">
+            @foreach (var option in Options)
+            {
+                var isSelected = string.Equals(option.Value, Value, StringComparison.OrdinalIgnoreCase);
+                <li role="option" aria-selected="@isSelected">
+                    <button type="button"
+                            class="fd-option @(isSelected ? "fd-selected" : "")"
+                            @onclick="() => SelectOption(option.Value)">
+                        <span class="fd-option-text">@option.Label</span>
+                        @if (isSelected)
+                        {
+                            <svg class="fd-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        }
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    public sealed record DropdownOption(string Value, string Label);
+
+    [Parameter] public string Value { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public IReadOnlyList<DropdownOption> Options { get; set; } = Array.Empty<DropdownOption>();
+    [Parameter] public string AriaLabel { get; set; } = "Select option";
+    [Parameter] public bool IsActive { get; set; }
+    [Parameter] public bool Compact { get; set; }
+    [Parameter] public bool AlignEnd { get; set; }
+    [Parameter] public bool IsNight { get; set; }
+
+    private bool isOpen;
+
+    private string SelectedLabel =>
+        Options.FirstOrDefault(o => string.Equals(o.Value, Value, StringComparison.OrdinalIgnoreCase))?.Label
+        ?? Options.FirstOrDefault()?.Label
+        ?? string.Empty;
+
+    private void ToggleMenu()
+    {
+        isOpen = !isOpen;
+    }
+
+    private void CloseMenu()
+    {
+        isOpen = false;
+    }
+
+    private async Task SelectOption(string value)
+    {
+        isOpen = false;
+        if (!string.Equals(Value, value, StringComparison.Ordinal))
+        {
+            Value = value;
+            await ValueChanged.InvokeAsync(value);
+        }
+    }
+
+    private void HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && isOpen)
+        {
+            isOpen = false;
+        }
+    }
+}

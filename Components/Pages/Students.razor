@@ -20,7 +20,14 @@
             <div class="toolbar-info">
                 <h2 class="section-title">Student List</h2>
                 <p class="section-message">
-                    @StudentDirectory.Students.Count @(StudentDirectory.Students.Count == 1 ? "student" : "students") currently stored.
+                    @if (HasActiveFilters)
+                    {
+                        <span>Showing @filteredStudents.Count of @StudentDirectory.Students.Count @(StudentDirectory.Students.Count == 1 ? "student" : "students").</span>
+                    }
+                    else
+                    {
+                        <span>@StudentDirectory.Students.Count @(StudentDirectory.Students.Count == 1 ? "student" : "students") currently stored.</span>
+                    }
                 </p>
             </div>
 
@@ -40,6 +47,67 @@
             </div>
         </div>
 
+        <div class="filter-bar" role="search" aria-label="Filter students">
+            <div class="filter-search-wrap">
+                <svg class="filter-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text"
+                       class="filter-search-input"
+                       placeholder="Search by name, ID, email..."
+                       aria-label="Search students"
+                       @bind="searchQuery"
+                       @bind:event="oninput"
+                       @bind:after="ResetToFirstPage" />
+            </div>
+
+            <div class="filter-controls">
+                <FilterDropdown Options="@subjectOptions"
+                                @bind-Value="selectedSubject"
+                                @bind-Value:after="ResetToFirstPage"
+                                IsActive="@(!string.IsNullOrEmpty(selectedSubject))"
+                                IsNight="@Theme.IsNight"
+                                AriaLabel="Filter by subject" />
+
+                <FilterDropdown Options="@semesterOptions"
+                                @bind-Value="selectedSemester"
+                                @bind-Value:after="ResetToFirstPage"
+                                IsActive="@(!string.IsNullOrEmpty(selectedSemester))"
+                                IsNight="@Theme.IsNight"
+                                AriaLabel="Filter by semester" />
+
+                <FilterDropdown Options="@gradeOptions"
+                                @bind-Value="selectedGrade"
+                                @bind-Value:after="ResetToFirstPage"
+                                IsActive="@(!string.IsNullOrEmpty(selectedGrade))"
+                                IsNight="@Theme.IsNight"
+                                AriaLabel="Filter by grade" />
+
+                <FilterDropdown Options="@statusOptions"
+                                @bind-Value="selectedStatus"
+                                @bind-Value:after="ResetToFirstPage"
+                                IsActive="@(!string.IsNullOrEmpty(selectedStatus))"
+                                IsNight="@Theme.IsNight"
+                                AriaLabel="Filter by status" />
+
+                <FilterDropdown Options="@sortOptions"
+                                @bind-Value="selectedSort"
+                                @bind-Value:after="ResetToFirstPage"
+                                IsActive="@(selectedSort != "name-asc")"
+                                AlignEnd="true"
+                                IsNight="@Theme.IsNight"
+                                AriaLabel="Sort students" />
+
+                <button type="button"
+                        class="filter-clear-btn"
+                        @onclick="ClearFilters"
+                        disabled="@(!HasActiveFilters)">
+                    Clear
+                </button>
+            </div>
+        </div>
+
         <div class="students-box">
             @if (StudentDirectory.Students.Count == 0)
             {
@@ -47,6 +115,17 @@
                     <div class="empty-icon" aria-hidden="true">♙</div>
                     <h3>No students yet</h3>
                     <p>Click <strong>+ Add Student</strong> to add your first student record.</p>
+                </div>
+            }
+            else if (filteredStudents.Count == 0)
+            {
+                <div class="empty-state">
+                    <div class="empty-icon" aria-hidden="true">⌕</div>
+                    <h3>No matching students</h3>
+                    <p>Try adjusting your search or filter selections.</p>
+                    <button type="button" class="action-btn secondary-btn empty-clear-btn" @onclick="ClearFilters">
+                        Clear Filters
+                    </button>
                 </div>
             }
             else
@@ -60,11 +139,20 @@
                                 <th>Last Name</th>
                                 <th>Phone Number</th>
                                 <th>Email ID</th>
+                                <th>Subjects</th>
+                                <th>Grade</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach (var student in StudentDirectory.Students)
+                            @{
+                                var filteredList = GetFilteredStudents();
+                                var totalFiltered = filteredList.Count;
+                                var totalPages = Math.Max(1, (int)Math.Ceiling(totalFiltered / (double)PageSize));
+                                var safePage = Math.Clamp(currentPage, 1, totalPages);
+                                var pageItems = filteredList.Skip((safePage - 1) * PageSize).Take(PageSize).ToList();
+                            }
+                            @foreach (var student in pageItems)
                             {
                                 <tr id="@GetRowElementId(student.Id)"
                                     class="student-row @(!student.IsActive ? "inactive-row" : "") @(IsHighlighted(student.Id) ? "highlighted-row" : "")"
@@ -75,6 +163,28 @@
                                     <td class="cell-name">@student.LastName</td>
                                     <td class="cell-muted">@(string.IsNullOrWhiteSpace(student.PhoneNumber) ? "—" : student.PhoneNumber)</td>
                                     <td class="cell-muted">@(string.IsNullOrWhiteSpace(student.Email) ? "—" : student.Email)</td>
+                                    <td class="cell-subjects">
+                                        @if (student.Subjects is { Count: > 0 })
+                                        {
+                                            <span class="subjects-summary" title="@string.Join(", ", student.Subjects)">
+                                                @student.Subjects.Count @(student.Subjects.Count == 1 ? "subject" : "subjects")
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="cell-muted">—</span>
+                                        }
+                                    </td>
+                                    <td class="cell-grade">
+                                        @if (!string.IsNullOrWhiteSpace(student.Grade))
+                                        {
+                                            <span class="grade-badge">@student.Grade</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="cell-muted">—</span>
+                                        }
+                                    </td>
                                     <td>
                                         <span class="status-pill @(student.IsActive ? "active" : "inactive")">
                                             <span class="status-dot"></span>
@@ -88,12 +198,70 @@
                 </div>
             }
         </div>
+
+        @if (filteredStudents.Count > 0)
+        {
+            var totalCount = filteredStudents.Count;
+            var totalPages = GetTotalPages(totalCount);
+            var safePage = Math.Clamp(currentPage, 1, totalPages);
+            var startItem = ((safePage - 1) * PageSize) + 1;
+            var endItem = Math.Min(safePage * PageSize, totalCount);
+
+            <nav class="pagination-bar" aria-label="Student list pagination">
+                <button type="button"
+                        class="page-nav-btn"
+                        @onclick="() => GoToPage(safePage - 1)"
+                        disabled="@(safePage <= 1)"
+                        aria-label="Previous page">
+                    <svg class="page-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                    <span>Previous</span>
+                </button>
+
+                <div class="page-numbers">
+                    @foreach (var token in GetPaginationTokens(safePage, totalPages))
+                    {
+                        if (token is null)
+                        {
+                            <span class="page-ellipsis" aria-hidden="true">…</span>
+                        }
+                        else
+                        {
+                            var pageNum = token.Value;
+                            <button type="button"
+                                    class="page-num-btn @(pageNum == safePage ? "active" : "")"
+                                    @onclick="() => GoToPage(pageNum)"
+                                    aria-label="Page @pageNum"
+                                    aria-current="@(pageNum == safePage ? "page" : null)">
+                                @pageNum
+                            </button>
+                        }
+                    }
+                </div>
+
+                <button type="button"
+                        class="page-nav-btn"
+                        @onclick="() => GoToPage(safePage + 1)"
+                        disabled="@(safePage >= totalPages)"
+                        aria-label="Next page">
+                    <span>Next</span>
+                    <svg class="page-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                </button>
+
+                <span class="pagination-summary">
+                    Showing @startItem–@endItem of @totalCount @(totalCount == 1 ? "result" : "results")
+                </span>
+            </nav>
+        }
     </section>
 
     @* ADD STUDENT MODAL *@
     @if (showAddModal)
     {
-        <div class="modal-backdrop" @onclick="CloseAddModal">
+        <div class="modal-backdrop">
             <div class="modal-card" @onclick:stopPropagation="true" role="dialog" aria-modal="true" aria-labelledby="add-student-title">
                 <div class="modal-header">
                     <div>
@@ -146,8 +314,8 @@
     @* EDIT STUDENT MODAL *@
     @if (showEditModal)
     {
-        <div class="modal-backdrop" @onclick="CloseEditModal">
-            <div class="modal-card" @onclick:stopPropagation="true" role="dialog" aria-modal="true" aria-labelledby="edit-student-title">
+        <div class="modal-backdrop">
+            <div class="modal-card edit-modal-card" @onclick:stopPropagation="true" role="dialog" aria-modal="true" aria-labelledby="edit-student-title">
                 <div class="modal-header">
                     <div>
                         <p class="modal-eyebrow">MANAGE RECORD</p>
@@ -200,6 +368,76 @@
                         <div class="form-field">
                             <label for="edit-email">Email ID</label>
                             <input id="edit-email" type="email" @bind="editDraft.Email" />
+                        </div>
+
+                        <div class="form-section-divider full-width">
+                            <span>Academic Details</span>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="edit-programme">Programme</label>
+                            <input id="edit-programme" type="text" placeholder="e.g. BSc Computing" @bind="editDraft.Programme" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="edit-semester">Semester</label>
+                            <select id="edit-semester" @bind="editDraft.Semester">
+                                <option value="">— Select semester —</option>
+                                @foreach (var semester in availableSemesters)
+                                {
+                                    <option value="@semester">@semester</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <div class="label-row">
+                                <label for="edit-grade">Grade</label>
+                                <span class="auto-grade-tag">Auto</span>
+                            </div>
+                            <input id="edit-grade"
+                                   type="text"
+                                   class="readonly-grade-input"
+                                   readonly
+                                   value="@(string.IsNullOrWhiteSpace(editDraft.Grade) ? "—" : editDraft.Grade)"
+                                   placeholder="Auto from marks" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="edit-marks">Marks (%)</label>
+                            <input id="edit-marks"
+                                   type="number"
+                                   min="0"
+                                   max="100"
+                                   step="0.1"
+                                   placeholder="0 – 100"
+                                   @bind="editDraft.MarksPercentage"
+                                   @bind:event="oninput"
+                                   @bind:after="RecalculateEditGrade" />
+                        </div>
+
+                        <div class="form-field full-width">
+                            <div class="label-row">
+                                <label>Subjects</label>
+                                <span class="selected-count">@editDraft.Subjects.Count selected</span>
+                            </div>
+
+                            <div class="subject-chips" role="group" aria-label="Select subjects">
+                                @foreach (var subject in availableSubjects)
+                                {
+                                    var isSelected = IsSubjectSelected(subject);
+                                    <button type="button"
+                                            class="subject-chip @(isSelected ? "selected" : "")"
+                                            @onclick="() => ToggleSubject(subject)"
+                                            aria-pressed="@isSelected">
+                                        @if (isSelected)
+                                        {
+                                            <span class="chip-check" aria-hidden="true">✓</span>
+                                        }
+                                        <span>@subject</span>
+                                    </button>
+                                }
+                            </div>
                         </div>
 
                         <div class="form-field full-width status-field">
@@ -260,9 +498,192 @@
     private StudentRecord? editDraft;
     private string? editError;
 
+    private readonly string[] availableSemesters = StudentService.AvailableSemesters;
+    private readonly string[] availableGrades = StudentService.AvailableGrades;
+    private readonly string[] availableSubjects = StudentService.AvailableSubjects;
+
+    private readonly List<FilterDropdown.DropdownOption> subjectOptions =
+        new[] { new FilterDropdown.DropdownOption("", "All Subjects") }
+            .Concat(StudentService.AvailableSubjects.Select(s => new FilterDropdown.DropdownOption(s, s)))
+            .ToList();
+
+    private readonly List<FilterDropdown.DropdownOption> semesterOptions =
+        new[] { new FilterDropdown.DropdownOption("", "All Semesters") }
+            .Concat(StudentService.AvailableSemesters.Select(s => new FilterDropdown.DropdownOption(s, s)))
+            .ToList();
+
+    private readonly List<FilterDropdown.DropdownOption> gradeOptions =
+        new[] { new FilterDropdown.DropdownOption("", "All Grades") }
+            .Concat(StudentService.AvailableGrades.Select(g => new FilterDropdown.DropdownOption(g, g)))
+            .ToList();
+
+    private readonly List<FilterDropdown.DropdownOption> statusOptions = new()
+    {
+        new("", "All Status"),
+        new("active", "Active"),
+        new("inactive", "Inactive")
+    };
+
+    private readonly List<FilterDropdown.DropdownOption> sortOptions = new()
+    {
+        new("name-asc", "Name (A–Z)"),
+        new("name-desc", "Name (Z–A)"),
+        new("id-asc", "ID (Asc)"),
+        new("id-desc", "ID (Desc)")
+    };
+
     private string? activeHighlightId;
     private string? lastScrolledHighlightId;
     private IJSObjectReference? searchJsModule;
+
+    private const int PageSize = 10;
+    private int currentPage = 1;
+
+    private string searchQuery = string.Empty;
+    private string selectedSubject = string.Empty;
+    private string selectedSemester = string.Empty;
+    private string selectedGrade = string.Empty;
+    private string selectedStatus = string.Empty;
+    private string selectedSort = "name-asc";
+
+    private bool HasActiveFilters =>
+        !string.IsNullOrWhiteSpace(searchQuery) ||
+        !string.IsNullOrEmpty(selectedSubject) ||
+        !string.IsNullOrEmpty(selectedSemester) ||
+        !string.IsNullOrEmpty(selectedGrade) ||
+        !string.IsNullOrEmpty(selectedStatus) ||
+        selectedSort != "name-asc";
+
+    private List<StudentRecord> filteredStudents => GetFilteredStudents();
+
+    private List<StudentRecord> GetFilteredStudents()
+    {
+        IEnumerable<StudentRecord> query = StudentDirectory.Students;
+
+        if (!string.IsNullOrWhiteSpace(searchQuery))
+        {
+            var term = searchQuery.Trim();
+            query = query.Where(s =>
+                s.Id.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                s.FirstName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                s.LastName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                s.FullName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                s.PhoneNumber.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                s.Email.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                s.Subjects.Any(sub => sub.Contains(term, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        if (!string.IsNullOrEmpty(selectedSubject))
+        {
+            query = query.Where(s =>
+                s.Subjects.Any(sub => string.Equals(sub, selectedSubject, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        if (!string.IsNullOrEmpty(selectedSemester))
+        {
+            query = query.Where(s =>
+                string.Equals(s.Semester, selectedSemester, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!string.IsNullOrEmpty(selectedGrade))
+        {
+            query = query.Where(s =>
+                string.Equals(s.Grade, selectedGrade, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!string.IsNullOrEmpty(selectedStatus))
+        {
+            var expectActive = string.Equals(selectedStatus, "active", StringComparison.OrdinalIgnoreCase);
+            query = query.Where(s => s.IsActive == expectActive);
+        }
+
+        query = selectedSort switch
+        {
+            "id-asc" => query.OrderBy(s => s.Id, StringComparer.OrdinalIgnoreCase),
+            "id-desc" => query.OrderByDescending(s => s.Id, StringComparer.OrdinalIgnoreCase),
+            "name-desc" => query.OrderByDescending(s => s.FullName, StringComparer.OrdinalIgnoreCase)
+                                .ThenBy(s => s.Id, StringComparer.OrdinalIgnoreCase),
+            _ => query.OrderBy(s => s.FullName, StringComparer.OrdinalIgnoreCase)
+                      .ThenBy(s => s.Id, StringComparer.OrdinalIgnoreCase)
+        };
+
+        return query.ToList();
+    }
+
+    private void ClearFilters()
+    {
+        searchQuery = string.Empty;
+        selectedSubject = string.Empty;
+        selectedSemester = string.Empty;
+        selectedGrade = string.Empty;
+        selectedStatus = string.Empty;
+        selectedSort = "name-asc";
+        currentPage = 1;
+    }
+
+    private void ResetToFirstPage()
+    {
+        currentPage = 1;
+    }
+
+    private static int GetTotalPages(int totalCount) =>
+        Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+
+    private void GoToPage(int page)
+    {
+        var totalPages = GetTotalPages(filteredStudents.Count);
+        currentPage = Math.Clamp(page, 1, totalPages);
+    }
+
+    private static List<int?> GetPaginationTokens(int activePage, int totalPages)
+    {
+        var tokens = new List<int?>();
+
+        if (totalPages <= 7)
+        {
+            for (var i = 1; i <= totalPages; i++)
+                tokens.Add(i);
+            return tokens;
+        }
+
+        tokens.Add(1);
+
+        var start = Math.Max(2, activePage - 1);
+        var end = Math.Min(totalPages - 1, activePage + 1);
+
+        if (activePage <= 3)
+        {
+            start = 2;
+            end = 4;
+        }
+        else if (activePage >= totalPages - 2)
+        {
+            start = totalPages - 3;
+            end = totalPages - 1;
+        }
+
+        if (start > 2)
+            tokens.Add(null);
+
+        for (var i = start; i <= end; i++)
+            tokens.Add(i);
+
+        if (end < totalPages - 1)
+            tokens.Add(null);
+
+        tokens.Add(totalPages);
+        return tokens;
+    }
+
+    private void RecalculateEditGrade()
+    {
+        if (editDraft is null)
+            return;
+
+        editDraft.Grade = editDraft.MarksPercentage is >= 0 and <= 100
+            ? StudentService.CalculateGradeFromMarks(editDraft.MarksPercentage)
+            : string.Empty;
+    }
 
     protected override void OnInitialized()
     {
@@ -275,6 +696,13 @@
         {
             activeHighlightId = HighlightId.Trim();
             lastScrolledHighlightId = null;
+
+            var list = GetFilteredStudents();
+            var idx = list.FindIndex(s => string.Equals(s.Id, activeHighlightId, StringComparison.OrdinalIgnoreCase));
+            if (idx >= 0)
+            {
+                currentPage = (idx / PageSize) + 1;
+            }
         }
     }
 
@@ -370,6 +798,7 @@
             string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
 
         editDraft = match?.Clone();
+        RecalculateEditGrade();
     }
 
     private void ToggleEditStatus()
@@ -378,6 +807,27 @@
             return;
 
         editDraft.IsActive = !editDraft.IsActive;
+    }
+
+    private bool IsSubjectSelected(string subject) =>
+        editDraft?.Subjects.Any(s => string.Equals(s, subject, StringComparison.OrdinalIgnoreCase)) ?? false;
+
+    private void ToggleSubject(string subject)
+    {
+        if (editDraft is null)
+            return;
+
+        var existing = editDraft.Subjects.FirstOrDefault(s =>
+            string.Equals(s, subject, StringComparison.OrdinalIgnoreCase));
+
+        if (existing is not null)
+        {
+            editDraft.Subjects.Remove(existing);
+        }
+        else
+        {
+            editDraft.Subjects.Add(subject);
+        }
     }
 
     private void SaveEditedStudent()

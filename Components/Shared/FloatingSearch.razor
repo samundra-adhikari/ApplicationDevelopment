@@ -33,12 +33,12 @@
         }
 
         <button type="button"
-                class="search-filter @(filterActiveOnly ? "filter-applied" : "") @(showFilterPopup ? "filter-open" : "")"
+                class="search-filter @(HasActiveFilters ? "filter-applied" : "") @(showFilterPopup ? "filter-open" : "")"
                 @onclick="ToggleFilterPopup"
                 aria-expanded="@showFilterPopup"
                 aria-label="Filter search">
             Filter
-            @if (filterActiveOnly)
+            @if (HasActiveFilters)
             {
                 <span class="filter-dot" aria-hidden="true"></span>
             }
@@ -46,17 +46,69 @@
 
     </div>
 
-    @* FILTER CHECKLIST POPUP (RIGHT SIDE) *@
+    @* FILTER POPUP (RIGHT SIDE) *@
     @if (showFilterPopup)
     {
         <div class="filter-popup" role="dialog" aria-label="Search filters">
-            <div class="filter-popup-heading">FILTER BY</div>
+            <div class="filter-popup-header">
+                <div class="filter-popup-heading">STUDENT</div>
+                @if (HasActiveFilters)
+                {
+                    <button type="button" class="popup-clear-btn" @onclick="ResetFilters">Clear</button>
+                }
+            </div>
 
             <label class="filter-check-item">
                 <input type="checkbox" @bind="filterActiveOnly" />
                 <span class="custom-check" aria-hidden="true"></span>
                 <span>Active status</span>
             </label>
+
+            <div class="popup-field">
+                <span class="popup-label">Sort by</span>
+                <FilterDropdown Options="@sortOptions"
+                                @bind-Value="selectedSort"
+                                IsActive="@(selectedSort != "name-asc")"
+                                Compact="true"
+                                IsNight="@IsNight"
+                                AriaLabel="Sort students" />
+            </div>
+
+            <div class="popup-row">
+                <div class="popup-field">
+                    <span class="popup-label">Semester</span>
+                    <FilterDropdown Options="@semesterOptions"
+                                    @bind-Value="selectedSemester"
+                                    IsActive="@(!string.IsNullOrEmpty(selectedSemester))"
+                                    Compact="true"
+                                    IsNight="@IsNight"
+                                    AriaLabel="Filter by semester" />
+                </div>
+
+                <div class="popup-field">
+                    <span class="popup-label">Grade</span>
+                    <FilterDropdown Options="@gradeOptions"
+                                    @bind-Value="selectedGrade"
+                                    IsActive="@(!string.IsNullOrEmpty(selectedGrade))"
+                                    Compact="true"
+                                    AlignEnd="true"
+                                    IsNight="@IsNight"
+                                    AriaLabel="Filter by grade" />
+                </div>
+            </div>
+
+            <div class="filter-popup-divider"></div>
+
+            <div class="filter-popup-heading">SUBJECT</div>
+
+            <div class="popup-field">
+                <FilterDropdown Options="@subjectOptions"
+                                @bind-Value="selectedSubject"
+                                IsActive="@(!string.IsNullOrEmpty(selectedSubject))"
+                                Compact="true"
+                                IsNight="@IsNight"
+                                AriaLabel="Filter by subject" />
+            </div>
         </div>
     }
 
@@ -68,9 +120,9 @@
         <div class="search-panel">
             <div class="filter-heading">
                 <span>STUDENTS (@results.Count)</span>
-                @if (filterActiveOnly)
+                @if (HasActiveFilters)
                 {
-                    <span class="active-filter-tag">Active only</span>
+                    <span class="active-filter-tag">@GetActiveFilterSummary()</span>
                 }
             </div>
 
@@ -113,7 +165,41 @@
     private bool expanded = false;
     private bool showFilterPopup = false;
     private bool filterActiveOnly = false;
+    private string selectedSort = "name-asc";
+    private string selectedSemester = "";
+    private string selectedGrade = "";
+    private string selectedSubject = "";
     private string searchText = "";
+
+    private readonly List<FilterDropdown.DropdownOption> sortOptions = new()
+    {
+        new("name-asc", "Name (A–Z)"),
+        new("name-desc", "Name (Z–A)"),
+        new("id-asc", "ID (Ascending)"),
+        new("id-desc", "ID (Descending)")
+    };
+
+    private readonly List<FilterDropdown.DropdownOption> semesterOptions =
+        new[] { new FilterDropdown.DropdownOption("", "All") }
+            .Concat(StudentService.AvailableSemesters.Select(s => new FilterDropdown.DropdownOption(s, s)))
+            .ToList();
+
+    private readonly List<FilterDropdown.DropdownOption> gradeOptions =
+        new[] { new FilterDropdown.DropdownOption("", "All") }
+            .Concat(StudentService.AvailableGrades.Select(g => new FilterDropdown.DropdownOption(g, g)))
+            .ToList();
+
+    private readonly List<FilterDropdown.DropdownOption> subjectOptions =
+        new[] { new FilterDropdown.DropdownOption("", "All Subjects") }
+            .Concat(StudentService.AvailableSubjects.Select(s => new FilterDropdown.DropdownOption(s, s)))
+            .ToList();
+
+    private bool HasActiveFilters =>
+        filterActiveOnly ||
+        selectedSort != "name-asc" ||
+        !string.IsNullOrEmpty(selectedSemester) ||
+        !string.IsNullOrEmpty(selectedGrade) ||
+        !string.IsNullOrEmpty(selectedSubject);
 
     private ElementReference searchInput;
     private IJSObjectReference? jsModule;
@@ -136,16 +222,55 @@
         if (string.IsNullOrEmpty(query))
             return new();
 
-        return StudentDirectory.Students
+        IEnumerable<StudentRecord> matches = StudentDirectory.Students
             .Where(s => !filterActiveOnly || s.IsActive)
+            .Where(s => string.IsNullOrEmpty(selectedSemester) ||
+                        string.Equals(s.Semester, selectedSemester, StringComparison.OrdinalIgnoreCase))
+            .Where(s => string.IsNullOrEmpty(selectedGrade) ||
+                        string.Equals(s.Grade, selectedGrade, StringComparison.OrdinalIgnoreCase))
+            .Where(s => string.IsNullOrEmpty(selectedSubject) ||
+                        s.Subjects.Any(sub => string.Equals(sub, selectedSubject, StringComparison.OrdinalIgnoreCase)))
             .Where(s =>
                 s.Id.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 s.FirstName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 s.LastName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 s.FullName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 s.PhoneNumber.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                s.Email.Contains(query, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+                s.Email.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                s.Subjects.Any(sub => sub.Contains(query, StringComparison.OrdinalIgnoreCase)));
+
+        matches = selectedSort switch
+        {
+            "id-asc" => matches.OrderBy(s => s.Id, StringComparer.OrdinalIgnoreCase),
+            "id-desc" => matches.OrderByDescending(s => s.Id, StringComparer.OrdinalIgnoreCase),
+            "name-desc" => matches.OrderByDescending(s => s.FullName, StringComparer.OrdinalIgnoreCase)
+                                  .ThenBy(s => s.Id, StringComparer.OrdinalIgnoreCase),
+            _ => matches.OrderBy(s => s.FullName, StringComparer.OrdinalIgnoreCase)
+                        .ThenBy(s => s.Id, StringComparer.OrdinalIgnoreCase)
+        };
+
+        return matches.ToList();
+    }
+
+    private string GetActiveFilterSummary()
+    {
+        var count = 0;
+        if (filterActiveOnly) count++;
+        if (selectedSort != "name-asc") count++;
+        if (!string.IsNullOrEmpty(selectedSemester)) count++;
+        if (!string.IsNullOrEmpty(selectedGrade)) count++;
+        if (!string.IsNullOrEmpty(selectedSubject)) count++;
+
+        return count == 1 ? "1 filter active" : $"{count} filters active";
+    }
+
+    private void ResetFilters()
+    {
+        filterActiveOnly = false;
+        selectedSort = "name-asc";
+        selectedSemester = "";
+        selectedGrade = "";
+        selectedSubject = "";
     }
 
     private async Task OpenSearch()
